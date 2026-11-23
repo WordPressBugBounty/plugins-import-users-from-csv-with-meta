@@ -4,7 +4,7 @@ Donate link: https://codection.com/go/donate-import-users-from-csv-with-meta/
 Tags: import users, export users, csv, migrate users, bulk import
 Requires at least: 5.5
 Tested up to: 7.1
-Stable tag: 3.2.2
+Stable tag: 3.2.3
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -288,6 +288,10 @@ Thank you! A review in wordpress.org helps a lot, and you can also [buy us a cof
 8. Welcome email template
 
 == Changelog ==
+
+= 3.2.3 - 2026-11-23 =
+*   Security: protected user fields (like wp_capabilities and wp_user_level) could be written with a column name that only differed in trailing spaces, control characters or other characters the database ignores when comparing. A user with create_users but without promote_users could use it to create administrators. These columns are now always ignored, in the import, in the extra profile fields and in the WooCommerce Subscriptions addon. Thanks to Anurag Dharmendra Kumar Maurya for the responsible disclosure
+*   Security: the capabilities and user level fields of the other sites of a multisite network are also protected
 
 = 3.2.2 - 2026-11-20 =
 *   WP-CLI: wp acui export --no-password-hashes gave the error "unknown --password-hashes parameter". It works now

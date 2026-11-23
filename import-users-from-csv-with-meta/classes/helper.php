@@ -212,6 +212,39 @@ class ACUI_Helper{
         return apply_filters( 'acui_forbidden_meta_fields', $acui_forbidden_meta_fields );
     }
 
+    function is_forbidden_meta_key_name( $meta_key ){
+        global $wpdb;
+
+        $meta_key = strtolower( trim( (string) $meta_key, " \t\n\r\0\x0B" ) );
+
+        if( in_array( $meta_key, array_map( 'strtolower', $this->get_forbidden_meta_fields() ), true ) )
+            return true;
+
+        return (bool) preg_match( '/^' . preg_quote( strtolower( $wpdb->base_prefix ), '/' ) . '(\d+_)?(capabilities|user_level)$/', $meta_key );
+    }
+
+    function is_forbidden_meta_key( $meta_key, $user_id = 0 ){
+        global $wpdb;
+
+        if( !is_string( $meta_key ) || $meta_key === '' || $this->is_forbidden_meta_key_name( $meta_key ) )
+            return true;
+
+        if( preg_match( '/[\x00-\x1F\x7F]/', $meta_key ) )
+            return true;
+
+        if( empty( $user_id ) )
+            return false;
+
+        $stored_keys = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT meta_key FROM {$wpdb->usermeta} WHERE user_id = %d AND meta_key = %s", $user_id, wp_unslash( $meta_key ) ) );
+
+        foreach( $stored_keys as $stored_key ){
+            if( $stored_key !== $meta_key && $this->is_forbidden_meta_key_name( $stored_key ) )
+                return true;
+        }
+
+        return false;
+    }
+
     function get_not_meta_fields(){
         return apply_filters( 'acui_not_meta_fields', array() );
     }

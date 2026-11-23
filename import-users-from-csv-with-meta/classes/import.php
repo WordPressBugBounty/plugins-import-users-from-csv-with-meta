@@ -652,7 +652,7 @@ class ACUI_Import{
             $restricted_index = array_search( strtolower( $element ), $restricted_fields_lower );
             if( $restricted_index !== false )
                 $positions[ $restricted_fields[ $restricted_index ] ] = $i;
-            else
+            elseif( !ACUIHelper()->is_forbidden_meta_key_name( $element ) )
                 $headers_filtered[] = $element;
 
             $i++;
@@ -1042,7 +1042,7 @@ class ACUI_Import{
                     elseif( in_array( $headers[ $i ], ACUIHelper()->get_not_meta_fields() ) ){
                         continue;
                     }
-                    elseif( in_array( strtolower( $headers[ $i ] ), array_map( 'strtolower', ACUIHelper()->get_forbidden_meta_fields() ), true ) ){ // sensitive keys (e.g. wp_capabilities) are never writable as arbitrary meta
+                    elseif( ACUIHelper()->is_forbidden_meta_key( $headers[ $i ], $user_id ) ){ // sensitive keys (e.g. wp_capabilities) are never writable as arbitrary meta
                         continue;
                     }
                     else{
