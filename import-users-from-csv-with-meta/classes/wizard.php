@@ -1015,7 +1015,7 @@ class ACUI_Wizard{
                 'emails' => array(),
                 'logins' => array(),
                 'registered' => array(),
-                'roles_appeared' => $settings['role_default'],
+                'roles_appeared' => array(),
             );
 
             $errors_file = @fopen( $errors_path, 'w' );
@@ -1195,7 +1195,7 @@ class ACUI_Wizard{
             $result['role'] = implode( ', ', $roles );
         }
 
-        $preview['roles_appeared'] = array_values( array_unique( array_intersect( $preview['roles_appeared'], $roles ) ) );
+        $preview['roles_appeared'] = array_values( array_unique( array_merge( $preview['roles_appeared'], $roles ) ) );
 
         if( $email !== '' && sanitize_email( $email ) === '' ){
             $result['result'] = 'errors';
@@ -1372,7 +1372,7 @@ class ACUI_Wizard{
         );
 
         if( ( $delete && $settings['delete_users_only_specified_role'] ) || $settings['not_present_same_role'] === 'yes' )
-            $args['role__in'] = $preview['roles_appeared'];
+            $args['role__in'] = empty( $preview['roles_appeared'] ) ? array( '' ) : $preview['roles_appeared'];
 
         if( $settings['not_present_only_imported'] === 'yes' ){
             $args['meta_key'] = '_acui_imported';

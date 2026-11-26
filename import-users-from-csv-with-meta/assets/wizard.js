@@ -60,7 +60,7 @@
         var data = new FormData($form[0]);
 
         if (usingPath()) {
-            if ($.trim($('#path_to_file').val()) === '') {
+            if (String($('#path_to_file').val() ?? '').trim() === '') {
                 alert(i18n.enter_path);
                 return;
             }
@@ -237,7 +237,7 @@
             width: '100%',
             dropdownAutoWidth: true,
             matcher: function (params, data) {
-                var term = $.trim(params.term || '').toLowerCase();
+                var term = String(params.term || '').trim().toLowerCase();
 
                 if (term === '') {
                     return data;
@@ -338,7 +338,7 @@
             imported++;
 
             if (target === '__meta') {
-                name = $.trim($row.find('.acui-wizard-meta').val());
+                name = String($row.find('.acui-wizard-meta').val() ?? '').trim();
                 if (name === '') {
                     missingMeta = true;
                     return;
@@ -346,7 +346,7 @@
             }
 
             var tfType = $row.find('.acui-wizard-tf-type').val();
-            if (tfType && tfType !== 'upper' && tfType !== 'lower' && $.trim($row.find('.acui-wizard-tf-a').val()) === '') {
+            if (tfType && tfType !== 'upper' && tfType !== 'lower' && String($row.find('.acui-wizard-tf-a').val() ?? '').trim() === '') {
                 missingTransform = true;
             }
 
@@ -372,7 +372,7 @@
         $wrap.find('.acui-wizard-fixed-item').each(function () {
             var $item = $(this);
             var target = $item.find('select').val();
-            var name = target === '__meta' ? $.trim($item.find('.acui-wizard-fixed-meta').val()) : target;
+            var name = target === '__meta' ? String($item.find('.acui-wizard-fixed-meta').val() ?? '').trim() : target;
 
             if (name === '') {
                 missingMeta = true;

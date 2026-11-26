@@ -3,8 +3,8 @@ Contributors: carazo
 Donate link: https://codection.com/go/donate-import-users-from-csv-with-meta/
 Tags: import users, export users, csv, migrate users, bulk import
 Requires at least: 5.5
-Tested up to: 7.1
-Stable tag: 3.2.3
+Tested up to: 7.2
+Stable tag: 3.2.5
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,7 +16,7 @@ Bulk import and export WordPress users and WooCommerce customers from CSV, inclu
 
 Import, export and migrate WordPress users and WooCommerce customers with a CSV file. A step by step assistant matches the columns of any file with WordPress and WooCommerce fields, shows you a preview of what will happen and imports thousands of users in batches, keeping their roles, passwords and custom fields.
 
-✅ Tested with WordPress 7.1 and WooCommerce 11.3
+✅ Tested with WordPress 7.2 and WooCommerce 11.3
 
 ✅ More than 70,000 active installations
 
@@ -288,6 +288,14 @@ Thank you! A review in wordpress.org helps a lot, and you can also [buy us a cof
 8. Welcome email template
 
 == Changelog ==
+
+= 3.2.5 - 2026-11-26 =
+*   Fix: the option to delete or change the role only of users with the same role as the imported users had no effect, so users of any other role (except administrators) could be deleted or changed too. Now only users with the roles that appear in the file are affected, and none if the file has no roles. Fixed in the import screen, the import assistant preview and WP-CLI (--not-present-same-role)
+
+= 3.2.4 - 2026-11-26 =
+*   PHP 8.5 compatibility: removed the call to finfo_close(), deprecated since PHP 8.5
+*   jQuery Migrate: the export and import wizard scripts no longer use the deprecated jQuery.trim()
+*   Tested with WordPress 7.2
 
 = 3.2.3 - 2026-11-23 =
 *   Security: protected user fields (like wp_capabilities and wp_user_level) could be written with a column name that only differed in trailing spaces, control characters or other characters the database ignores when comparing. A user with create_users but without promote_users could use it to create administrators. These columns are now always ignored, in the import, in the extra profile fields and in the WooCommerce Subscriptions addon. Thanks to Anurag Dharmendra Kumar Maurya for the responsible disclosure

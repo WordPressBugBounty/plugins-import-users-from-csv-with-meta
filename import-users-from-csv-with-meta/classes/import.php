@@ -1504,7 +1504,7 @@ class ACUI_Import{
             $users_updated = array();
             $users_ignored = array();
 
-            $roles_appeared = $settings['role_default'];
+            $roles_appeared = array();
             $users_deleted = array();
 
             $this->delete_expired_batch_states();
@@ -1615,7 +1615,7 @@ class ACUI_Import{
                 if( empty( $result['role'] ) )
                     $result['role'] = array();
 
-                $roles_appeared = array_unique( array_intersect( $roles_appeared, $result['role'] ) );
+                $roles_appeared = array_values( array_unique( array_merge( $roles_appeared, $result['role'] ) ) );
 
                 switch( $result['result'] ){
                     case 'created':
@@ -1724,7 +1724,7 @@ class ACUI_Import{
                 );
 
                 if( $settings['delete_users_only_specified_role'] || ($settings['not_present_same_role'] == 'yes') ){
-                    $args[ 'role__in' ] = $roles_appeared;
+                    $args[ 'role__in' ] = empty( $roles_appeared ) ? array( '' ) : $roles_appeared;
                 }
 
                 if( $settings['not_present_only_imported'] === 'yes' ){
@@ -1753,7 +1753,7 @@ class ACUI_Import{
                 );
 
                 if( $settings['not_present_same_role'] == 'yes' ){
-                    $args[ 'role__in' ] = $roles_appeared;
+                    $args[ 'role__in' ] = empty( $roles_appeared ) ? array( '' ) : $roles_appeared;
                 }
 
                 if( $settings['not_present_only_imported'] === 'yes' ){

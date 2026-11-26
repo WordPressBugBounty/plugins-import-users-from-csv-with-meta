@@ -123,14 +123,14 @@
 		var items = [];
 
 		$.each( String( value || '' ).split( ',' ), function( i, part ) {
-			part = $.trim( part );
+			part = String( part ?? '' ).trim();
 
 			if ( ! part ) {
 				return;
 			}
 
 			var pos = part.indexOf( '=>' );
-			items.push( pos === -1 ? { key: part, label: '' } : { key: $.trim( part.substring( 0, pos ) ), label: $.trim( part.substring( pos + 2 ) ) } );
+			items.push( pos === -1 ? { key: part, label: '' } : { key: part.substring( 0, pos ).trim(), label: part.substring( pos + 2 ).trim() } );
 		} );
 
 		return items;
@@ -200,7 +200,7 @@
 			}
 
 			var key = $item.attr( 'data-key' );
-			var label = $.trim( String( $item.find( '.acui-col-label' ).val() ).replace( /,|=>/g, ' ' ).replace( /\s+/g, ' ' ) );
+			var label = String( $item.find( '.acui-col-label' ).val() ).replace( /,|=>/g, ' ' ).replace( /\s+/g, ' ' ).trim();
 			parts.push( label && label !== key ? key + '=>' + label : key );
 		} );
 
@@ -250,7 +250,7 @@
 	$list.on( 'input', '.acui-col-label', toText );
 
 	$box.on( 'input', '.acui-columns-search', function() {
-		var term = $.trim( $( this ).val() ).toLowerCase();
+		var term = String( $( this ).val() ?? '' ).trim().toLowerCase();
 
 		$list.children( 'li' ).each( function() {
 			$( this ).toggleClass( 'is-hidden', term !== '' && $( this ).attr( 'data-key' ).toLowerCase().indexOf( term ) === -1 );
@@ -281,7 +281,7 @@
 		syncing = true;
 		fromText();
 		syncing = false;
-		var mode = $.trim( $text.val() ) === '' ? 'all' : 'choose';
+		var mode = String( $text.val() ?? '' ).trim() === '' ? 'all' : 'choose';
 		$( 'input[name="acui_columns_mode"][value="' + mode + '"]' ).prop( 'checked', true );
 		$box.prop( 'hidden', mode !== 'choose' );
 	} );

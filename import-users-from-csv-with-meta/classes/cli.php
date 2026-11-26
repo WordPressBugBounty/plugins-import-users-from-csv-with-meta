@@ -402,7 +402,7 @@ class ACUI_CLI{
 			'id' => array_search( 'id', $lower, true ),
 			'password' => array_search( 'password', $lower, true ),
 		);
-		$preview = array( 'row' => 1, 'emails' => array(), 'logins' => array(), 'registered' => array(), 'roles_appeared' => $settings['role_default'] );
+		$preview = array( 'row' => 1, 'emails' => array(), 'logins' => array(), 'registered' => array(), 'roles_appeared' => array() );
 		$counts = array( 'created' => 0, 'updated' => 0, 'ignored' => 0, 'errors' => 0 );
 		$problems = array();
 
