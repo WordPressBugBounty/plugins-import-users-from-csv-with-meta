@@ -4,7 +4,7 @@ Donate link: https://codection.com/go/donate-import-users-from-csv-with-meta/
 Tags: import users, export users, csv, migrate users, bulk import
 Requires at least: 5.5
 Tested up to: 7.2
-Stable tag: 3.2.5
+Stable tag: 3.2.6
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -107,6 +107,7 @@ Import, export and migrate WordPress users and WooCommerce customers with a CSV 
 *   [Recurring Export](https://import-wp.com/plugins/recurring-export-addon/?utm_source=wordpress.org&utm_medium=import-users-from-csv-with-meta&utm_campaign=readme): unlimited scheduled export tasks, each saved to a folder of your server or sent by FTP, with its own filters, sorting and columns, WooCommerce guest customers and the XLSX, ODS and XML formats of the File Formats add-on
 *   [Dokan](https://import-wp.com/plugins/dokan-addon/?utm_source=wordpress.org&utm_medium=import-users-from-csv-with-meta&utm_campaign=readme): import Dokan marketplace vendors
 *   [LearnDash](https://import-wp.com/plugins/learndash-addon/?utm_source=wordpress.org&utm_medium=import-users-from-csv-with-meta&utm_campaign=readme): move LearnDash students between sites with their groups, courses, lessons and topics completed, quiz results and completion dates
+*   [Tutor LMS](https://import-wp.com/plugins/tutor-lms-addon/?utm_source=wordpress.org&utm_medium=import-users-from-csv-with-meta&utm_campaign=readme): move Tutor LMS students between sites with their enrolled courses, lessons completed, quiz results and completion dates, and instructors with their courses
 *   [BuddyPress & BuddyBoss](https://import-wp.com/plugins/buddypress-addon/?utm_source=wordpress.org&utm_medium=import-users-from-csv-with-meta&utm_campaign=readme): move whole communities between sites in one package: complete profiles with visibility, photos and cover images, groups with roles and dates, profile types, connections, followers, account status and forums. Also imports groups and fixes members who do not appear in the members directory
 *   [Sync](https://import-wp.com/plugins/sync-addon/?utm_source=wordpress.org&utm_medium=import-users-from-csv-with-meta&utm_campaign=readme): keep users in sync between several WordPress sites in real time and in both directions (new users, emails, passwords, roles, WooCommerce addresses and any user meta), instead of exporting and importing files
 *   [Ultimate Member](https://import-wp.com/plugins/ultimate-member-addon/?utm_source=wordpress.org&utm_medium=import-users-from-csv-with-meta&utm_campaign=readme): import and export complete Ultimate Member profiles: every field of your forms converted to its type, profile and cover photos with their thumbnails, image and file fields, account status with or without emails, privacy and members directory visibility
@@ -206,6 +207,10 @@ Yes, with the [Recurring Export add-on](https://import-wp.com/plugins/recurring-
 
 Yes, with the [LearnDash add-on](https://import-wp.com/plugins/learndash-addon/?utm_source=wordpress.org&utm_medium=import-users-from-csv-with-meta&utm_campaign=readme-faq-learndash). It exports and imports their groups, enrolled courses, lessons and topics completed, quiz attempts and completed courses with their original dates, using course and lesson titles instead of IDs, so the file also works on a new site and can be filled by hand. Old progress is imported without emailing your students.
 
+= Can I move Tutor LMS students with their progress? =
+
+Yes, with the [Tutor LMS add-on](https://import-wp.com/plugins/tutor-lms-addon/?utm_source=wordpress.org&utm_medium=import-users-from-csv-with-meta&utm_campaign=readme-faq-tutor-lms). It exports and imports their enrolled courses, lessons completed, quiz attempts and completed courses with their original dates, and instructors with their courses, using course and lesson titles instead of IDs, so the file also works on a new site and can be filled by hand. Old progress is imported without emailing your students.
+
 = Can I move a BuddyPress or BuddyBoss community to another site? =
 
 Yes, with the [BuddyPress & BuddyBoss add-on](https://import-wp.com/plugins/buddypress-addon/?utm_source=wordpress.org&utm_medium=import-users-from-csv-with-meta&utm_campaign=readme-faq-buddypress). It creates one package with the users (and their passwords), profiles, photos and cover images, profile and group types, groups, memberships with their roles and dates, connections, followers and forum subscriptions, and imports it on the new site, even from BuddyPress to BuddyBoss. Nothing is posted to the activity stream and no emails are sent to your members.
@@ -288,6 +293,10 @@ Thank you! A review in wordpress.org helps a lot, and you can also [buy us a cof
 8. Welcome email template
 
 == Changelog ==
+
+= 3.2.6 - 2026-11-26 =
+*   Fix: with the Allow No Email addon active, the help text of the import screen no longer says that the email is required. It now explains that the email is optional in the import assistant, and that the email cells can be empty in the classic mode
+*   New: if Tutor LMS is active, the import and export screens show what the new Tutor LMS add-on does (students with their courses, lessons, quiz results and completion dates). It can be dismissed and it is hidden when the add-on is installed
 
 = 3.2.5 - 2026-11-26 =
 *   Fix: the option to delete or change the role only of users with the same role as the imported users had no effect, so users of any other role (except administrators) could be deleted or changed too. Now only users with the roles that appear in the file are affected, and none if the file has no roles. Fixed in the import screen, the import assistant preview and WP-CLI (--not-present-same-role)

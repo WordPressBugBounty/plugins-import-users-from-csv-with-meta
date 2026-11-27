@@ -661,8 +661,12 @@ class ACUI_Homepage{
 				</div>
 
 				<div class="sidebar_section sidebar-info">
-					<?php if( $wizard ): ?>
+					<?php if( $wizard && ACUI_Wizard::email_required() ): ?>
 					<p><?php _e( 'Your columns can have <strong>any name and any order</strong>: you match them with WordPress fields in the second step. The email is required to create users.', 'import-users-from-csv-with-meta' ); ?></p>
+					<?php elseif( $wizard ): ?>
+					<p><?php _e( 'Your columns can have <strong>any name and any order</strong>: you match them with WordPress fields in the second step. The email is optional, because you are using the Allow No Email addon.', 'import-users-from-csv-with-meta' ); ?></p>
+					<?php elseif( apply_filters( 'acui_allow_no_email', false ) ): ?>
+					<p><?php _e( 'The CSV must have at least <strong>2 columns: username and email</strong>, in that order. Extra columns are matched by their header name. The email cells can be empty, because you are using the Allow No Email addon.', 'import-users-from-csv-with-meta' ); ?></p>
 					<?php else: ?>
 					<p><?php printf( __( 'The CSV must have at least <strong>2 columns: username and email</strong>, in that order. Extra columns are matched by their header name. Both fields are required unless you use <a href="%s">the Allow No Email addon</a>.', 'import-users-from-csv-with-meta' ), esc_url( ACUIHelper()->premium_url( 'allow-no-email-addon', 'homepage-sidebar' ) ) ); ?></p>
 					<?php endif; ?>
