@@ -3,7 +3,7 @@
 Plugin Name:	Import and export users and customers
 Plugin URI:		https://www.codection.com
 Description:	Using this plugin you will be able to import and export users or customers choosing many options and interacting with lots of other plugins
-Version:		3.2.6
+Version:		3.2.7
 Author:			codection
 Author URI: 	https://codection.com
 License:     	GPL2
@@ -14,7 +14,7 @@ Domain Path: /languages
 if ( ! defined( 'ABSPATH' ) ) 
 	exit;
 
-define( 'ACUI_VERSION', '3.2.6' );
+define( 'ACUI_VERSION', '3.2.7' );
 
 if( !defined( 'ACUI_IMPORT_BATCH_SIZE' ) )
 	define( 'ACUI_IMPORT_BATCH_SIZE', 100 );
@@ -142,7 +142,7 @@ class ImportExportUsersCustomers{
 			$new_links = array();
 
 			if( strpos( get_locale(), 'es_' ) === 0 || strpos( get_option( 'woocommerce_default_country', '' ), 'ES' ) === 0 )
-				$new_links[] = '<a href="https://codection.com/" target="_blank">' . __( 'RedSys and Ceca Gateways', 'import-users-from-csv-with-meta' ) . '</a>';
+				$new_links[] = '<a href="' . esc_url( ACUI_Helper::codection_url( 'https://codection.com/', 'plugin-row-gateways' ) ) . '" target="_blank">' . __( 'RedSys and Ceca Gateways', 'import-users-from-csv-with-meta' ) . '</a>';
 
 			$new_links[] = '<a href="' . esc_url( ACUIHelper()->premium_url( '', 'plugin-row' ) ) . '" target="_blank" style="color:#d54e21;font-weight:bold">' . __( 'Premium addons and plugins', 'import-users-from-csv-with-meta' ) . '</a>';
 			

@@ -1142,8 +1142,10 @@ class ACUI_Batch_Exporter{
             set_transient( 'acui_export_user_meta_keys', $usermeta, HOUR_IN_SECONDS );
         }
 
+		$excluded = (array) apply_filters( 'acui_export_excluded_meta_keys', array( 'role', 'source_user_id', 'session_tokens', '_application_passwords', 'mcp_adapter_sessions' ) );
+
 	  	foreach( $usermeta as $key => $value) {
-			if( $value["meta_key"] == 'role' || $value["meta_key"] == 'source_user_id' || $value["meta_key"] == 'session_tokens' )
+			if( in_array( $value["meta_key"], $excluded, true ) )
 				continue;
 
             if( count( $this->get_filtered_columns() ) == 0 || in_array( $value["meta_key"], $this->get_filtered_columns() ) )

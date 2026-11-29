@@ -4,7 +4,7 @@ Donate link: https://codection.com/go/donate-import-users-from-csv-with-meta/
 Tags: import users, export users, csv, migrate users, bulk import
 Requires at least: 5.5
 Tested up to: 7.2
-Stable tag: 3.2.6
+Stable tag: 3.2.7
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -112,6 +112,7 @@ Import, export and migrate WordPress users and WooCommerce customers with a CSV 
 *   [Sync](https://import-wp.com/plugins/sync-addon/?utm_source=wordpress.org&utm_medium=import-users-from-csv-with-meta&utm_campaign=readme): keep users in sync between several WordPress sites in real time and in both directions (new users, emails, passwords, roles, WooCommerce addresses and any user meta), instead of exporting and importing files
 *   [Ultimate Member](https://import-wp.com/plugins/ultimate-member-addon/?utm_source=wordpress.org&utm_medium=import-users-from-csv-with-meta&utm_campaign=readme): import and export complete Ultimate Member profiles: every field of your forms converted to its type, profile and cover photos with their thumbnails, image and file fields, account status with or without emails, privacy and members directory visibility
 *   [Multisite](https://import-wp.com/plugins/multisite-addon/?utm_source=wordpress.org&utm_medium=import-users-from-csv-with-meta&utm_campaign=readme): for WordPress Multisite networks: each column saved for one site or for the whole network, the same template on every site, a different role on each site, users removed from sites and every user of the network exported in one file, ready to be imported in another network
+*   [AI Assistants (MCP)](https://import-wp.com/plugins/mcp-addon/?utm_source=wordpress.org&utm_medium=import-users-from-csv-with-meta&utm_campaign=readme): let Claude, ChatGPT, Cursor and other AI assistants check, import and export your users through the Model Context Protocol (MCP), with a simulation before every import and without exporting passwords, sessions or other secrets
 
 ### 🧭 How it works
 
@@ -203,6 +204,10 @@ The import runs as the user selected in "User that runs the cron", so it can onl
 
 Yes, with the [Recurring Export add-on](https://import-wp.com/plugins/recurring-export-addon/?utm_source=wordpress.org&utm_medium=import-users-from-csv-with-meta&utm_campaign=readme).
 
+= Can AI assistants like Claude or ChatGPT import and export my users? =
+
+Yes, with the [AI Assistants (MCP) add-on](https://import-wp.com/plugins/mcp-addon/?utm_source=wordpress.org&utm_medium=import-users-from-csv-with-meta&utm_campaign=readme-faq-mcp). It works with the official MCP Adapter of WordPress, so any assistant that supports the Model Context Protocol can check a CSV, import it after showing you a simulation, export users with the columns you ask for and read the history. The assistant uses the permissions of your WordPress user, and password hashes, sessions, application passwords and other secrets are never exported.
+
 = Can I move LearnDash students with their progress? =
 
 Yes, with the [LearnDash add-on](https://import-wp.com/plugins/learndash-addon/?utm_source=wordpress.org&utm_medium=import-users-from-csv-with-meta&utm_campaign=readme-faq-learndash). It exports and imports their groups, enrolled courses, lessons and topics completed, quiz attempts and completed courses with their original dates, using course and lesson titles instead of IDs, so the file also works on a new site and can be filled by hand. Old progress is imported without emailing your students.
@@ -293,6 +298,11 @@ Thank you! A review in wordpress.org helps a lot, and you can also [buy us a cof
 8. Welcome email template
 
 == Changelog ==
+
+= 3.2.7 - 2026-11-28 =
+*   Improved: the links to codection.com (plugin row, help, donate and hooks documentation) now open in a new tab and carry campaign parameters, so we can see which ones are useful
+*   New: the import and export screens show what the new AI Assistants (MCP) add-on does (Claude, ChatGPT, Cursor and other assistants can check, import and export users through MCP). It can be dismissed and it is hidden when the add-on is installed
+*   Security: the user export no longer includes the hashes of the application passwords of each user (_application_passwords) nor the sessions of the MCP Adapter (mcp_adapter_sessions), in the same way that it already skipped the login sessions (session_tokens). The new filter acui_export_excluded_meta_keys changes the list
 
 = 3.2.6 - 2026-11-26 =
 *   Fix: with the Allow No Email addon active, the help text of the import screen no longer says that the email is required. It now explains that the email is optional in the import assistant, and that the email cells can be empty in the classic mode

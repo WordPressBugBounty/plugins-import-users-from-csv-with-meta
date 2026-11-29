@@ -290,7 +290,9 @@ class ACUI_Doc{
 	}
 
 	static function section_hooks(){
-		return __( 'If you are a developer, you can extend or use this plugin with all the hooks we provide, you have <a href="https://codection.com/import-users-csv-meta/listado-de-hooks-de-import-and-exports-users-and-customers/">a list of them here</a>', 'import-users-from-csv-with-meta' );
+		$url = 'https://codection.com/import-users-csv-meta/listado-de-hooks-de-import-and-exports-users-and-customers/';
+
+		return str_replace( '"' . $url . '"', '"' . esc_url( ACUI_Helper::codection_url( $url, 'doc-hooks' ) ) . '" target="_blank"', __( 'If you are a developer, you can extend or use this plugin with all the hooks we provide, you have <a href="https://codection.com/import-users-csv-meta/listado-de-hooks-de-import-and-exports-users-and-customers/">a list of them here</a>', 'import-users-from-csv-with-meta' ) );
 	}
 
 	static function section_example(){

@@ -386,6 +386,14 @@ class ACUI_Helper{
         ), $url );
     }
 
+    static function codection_url( $url, $campaign ){
+        return add_query_arg( array(
+            'utm_source'   => 'wp-free-dashboard',
+            'utm_medium'   => 'import-users-from-csv-with-meta',
+            'utm_campaign' => $campaign,
+        ), $url );
+    }
+
     static function count_errors_with_message( $errors, $message ){
         $count = 0;
 
