@@ -176,6 +176,10 @@ class ACUI_Helper{
 
     function string_conversion( $string ){
         $use_mb = function_exists( 'mb_convert_encoding' );
+		if ( $use_mb && mb_check_encoding( $string, 'UTF-8' ) ) {
+			return $string;
+		}
+
 		if ( $use_mb ) {
 			$encoding = mb_detect_encoding( $string, mb_detect_order(), true );
 			if ( $encoding ) {

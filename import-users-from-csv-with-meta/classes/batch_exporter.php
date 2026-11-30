@@ -696,6 +696,10 @@ class ACUI_Batch_Exporter{
 		}
 
 		$use_mb = function_exists( 'mb_convert_encoding' );
+		if ( $use_mb && mb_check_encoding( (string) $data, 'UTF-8' ) ) {
+			return $this->escape_data( $data );
+		}
+
 		if ( $use_mb ) {
 			$encoding = mb_detect_encoding( $data, mb_detect_order(), true );
 			if ( $encoding ) {

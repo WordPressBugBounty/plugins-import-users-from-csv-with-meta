@@ -4,7 +4,7 @@ Donate link: https://codection.com/go/donate-import-users-from-csv-with-meta/
 Tags: import users, export users, csv, migrate users, bulk import
 Requires at least: 5.5
 Tested up to: 7.2
-Stable tag: 3.2.7
+Stable tag: 3.2.8
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -298,6 +298,9 @@ Thank you! A review in wordpress.org helps a lot, and you can also [buy us a cof
 8. Welcome email template
 
 == Changelog ==
+
+= 3.2.8 - 2026-11-30 =
+*   Fixed: values that were already valid UTF-8 could be changed when PHP's mbstring detection order put another encoding first (for example SJIS-win), so a Japanese name like 恵聡 was saved as 諱ｵ閨｡. Now the importer and the exporter keep UTF-8 values as they are and only convert the ones in other encodings
 
 = 3.2.7 - 2026-11-28 =
 *   Improved: the links to codection.com (plugin row, help, donate and hooks documentation) now open in a new tab and carry campaign parameters, so we can see which ones are useful
