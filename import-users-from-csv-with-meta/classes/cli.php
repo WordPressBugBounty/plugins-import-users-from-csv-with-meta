@@ -374,10 +374,19 @@ class ACUI_CLI{
 		$summary = sprintf( __( 'Created: %1$d. Updated: %2$d. Deleted: %3$d. Ignored: %4$d.', 'import-users-from-csv-with-meta' ), $results['created'], $results['updated'], $results['deleted'], $results['ignored'] );
 		$failed = count( array_filter( $problems, function( $problem ){ return isset( $problem['type'] ) && $problem['type'] === 'error'; } ) );
 
+		$this->print_not_present_skipped( $results );
+
 		if( $failed > 0 )
 			WP_CLI::warning( $summary . ' ' . sprintf( _n( '%d row with errors.', '%d rows with errors.', $failed, 'import-users-from-csv-with-meta' ), $failed ) );
 		else
 			WP_CLI::success( $summary );
+	}
+
+	function print_not_present_skipped( $results ){
+		if( empty( $results['not_present_skipped'] ) )
+			return;
+
+		WP_CLI::warning( ACUIHelper()->not_present_skipped_message( $results['not_present_skipped'] ) );
 	}
 
 	function dry_run( $file, $form_data, $format ){
@@ -629,6 +638,7 @@ class ACUI_CLI{
 
 		$results = ( is_array( $result ) && isset( $result['results'] ) ) ? $result['results'] : array( 'created' => 0, 'updated' => 0, 'deleted' => 0, 'ignored' => 0 );
 		$this->print_problems( is_array( $errors ) ? $errors : array(), 'table' );
+		$this->print_not_present_skipped( $results );
 
 		WP_CLI::success( sprintf( __( 'Recurring import finished. Created: %1$d. Updated: %2$d. Deleted: %3$d. Ignored: %4$d.', 'import-users-from-csv-with-meta' ), $results['created'], $results['updated'], $results['deleted'], $results['ignored'] ) );
 	}

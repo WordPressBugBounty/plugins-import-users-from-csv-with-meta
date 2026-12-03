@@ -1345,7 +1345,7 @@ class ACUI_Import{
                 'log' => $log,
                 'results' => $results_data,
                 'errors_count' => $errors_count,
-                'addon_notice' => $this->get_no_email_addon_notice( $errors_for_log ) . apply_filters( 'acui_import_result_addon_notice', '', $results_data, $errors_for_log ),
+                'addon_notice' => ( empty( $results_data['not_present_skipped'] ) ? '' : ACUIHelper()->not_present_skipped_html( $results_data['not_present_skipped'] ) ) . $this->get_no_email_addon_notice( $errors_for_log ) . apply_filters( 'acui_import_result_addon_notice', '', $results_data, $errors_for_log ),
                 'recurring_notice' => $this->get_recurring_import_notice( $form_data, $results_data ),
                 'review_notice' => ACUI_Review_Notice::get_html( $results_data, isset( $state['errors_totals'] ) ? $state['errors_totals'] : array() ),
             ) );
@@ -1703,6 +1703,15 @@ class ACUI_Import{
             }
 
             if( $errors_totals['errors'] > 0 || $errors_totals['warnings'] > 0 ){ // if there is some problem of some kind importing we won't proceed with delete or changing role to users not present to avoid problems
+                if( $delete_users_flag || $change_role_not_present_flag ){
+                    $results['not_present_skipped'] = array(
+                        'action' => $delete_users_flag ? 'delete' : 'change_role',
+                        'errors' => intval( $errors_totals['errors'] ),
+                        'warnings' => intval( $errors_totals['warnings'] ),
+                        'problems' => array_values( array_filter( (array) $errors, function( $error ){ return isset( $error['type'] ) && in_array( $error['type'], array( 'error', 'warning' ), true ); } ) ),
+                    );
+                }
+
                 $delete_users_flag = false;
                 $change_role_not_present_flag = false;
             }

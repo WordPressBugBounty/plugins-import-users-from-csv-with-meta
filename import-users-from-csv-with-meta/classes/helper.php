@@ -681,8 +681,54 @@ class ACUI_Helper{
                     <span class="acui-log-card__label"><?php _e( 'Issues', 'import-users-from-csv-with-meta' ); ?></span>
                 </div>
             </div>
+            <?php if( !empty( $results['not_present_skipped'] ) ) echo $this->not_present_skipped_html( $results['not_present_skipped'] ); ?>
         </div>
         <?php
+    }
+
+    function not_present_skipped_message( $skipped ){
+        $problems = array();
+
+        if( $skipped['errors'] > 0 )
+            $problems[] = sprintf( _n( '%s error', '%s errors', $skipped['errors'], 'import-users-from-csv-with-meta' ), number_format_i18n( $skipped['errors'] ) );
+
+        if( $skipped['warnings'] > 0 )
+            $problems[] = sprintf( _n( '%s warning', '%s warnings', $skipped['warnings'], 'import-users-from-csv-with-meta' ), number_format_i18n( $skipped['warnings'] ) );
+
+        $problems = implode( ' ' . __( 'and', 'import-users-from-csv-with-meta' ) . ' ', $problems );
+
+        if( $skipped['action'] === 'delete' )
+            return sprintf( __( 'Users not present in the CSV have not been deleted because the import had %s. To avoid removing users by mistake, nobody is deleted when there are errors or warnings. Fix the rows listed in the issues and import again.', 'import-users-from-csv-with-meta' ), $problems );
+
+        return sprintf( __( 'Users not present in the CSV have not had their role changed because the import had %s. To avoid changing users by mistake, no role is changed when there are errors or warnings. Fix the rows listed in the issues and import again.', 'import-users-from-csv-with-meta' ), $problems );
+    }
+
+    function not_present_skipped_lines( $skipped, $limit = 10 ){
+        $type_labels = array(
+            'error'   => __( 'Error',   'import-users-from-csv-with-meta' ),
+            'warning' => __( 'Warning', 'import-users-from-csv-with-meta' ),
+        );
+
+        $lines = array();
+        foreach( array_slice( (array) $skipped['problems'], 0, $limit ) as $problem ){
+            $type = isset( $type_labels[ $problem['type'] ] ) ? $type_labels[ $problem['type'] ] : $problem['type'];
+            $lines[] = sprintf( __( 'Row %1$s (%2$s): %3$s', 'import-users-from-csv-with-meta' ), intval( $problem['row'] ), $type, $problem['message'] );
+        }
+
+        $more = count( (array) $skipped['problems'] ) - $limit;
+        if( $more > 0 )
+            $lines[] = sprintf( _n( 'And %s more, see the issues table.', 'And %s more, see the issues table.', $more, 'import-users-from-csv-with-meta' ), number_format_i18n( $more ) );
+
+        return $lines;
+    }
+
+    function not_present_skipped_html( $skipped ){
+        $html = '<div class="notice notice-warning inline acui-not-present-skipped"><p><strong>' . esc_html( $this->not_present_skipped_message( $skipped ) ) . '</strong></p><ul>';
+
+        foreach( $this->not_present_skipped_lines( $skipped ) as $line )
+            $html .= '<li>' . esc_html( $line ) . '</li>';
+
+        return $html . '</ul></div>';
     }
 
     function print_end_of_process(){

@@ -4,7 +4,7 @@ Donate link: https://codection.com/go/donate-import-users-from-csv-with-meta/
 Tags: import users, export users, csv, migrate users, bulk import
 Requires at least: 5.5
 Tested up to: 7.2
-Stable tag: 3.2.8
+Stable tag: 3.2.9
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -135,7 +135,7 @@ Go to _Tools > Import and export users and customers_ and follow the five steps:
 *   [Clean Login](https://wordpress.org/plugins/clean-login/) (free): front-end login, registration and profile forms
 *   [Payment Schedule for WooCommerce Subscriptions](https://import-wp.com/plugins/payment-schedule-for-woocommerce-subscriptions/) (premium)
 *   [First payment date for WooCommerce Subscriptions](https://wordpress.org/plugins/first-payment-date-for-woocommerce-subscriptions/) (free)
-*   [Products Restricted Users for WooCommerce](https://wordpress.org/plugins/woo-products-restricted-users/) (free)
+*   [Hide & Restrict Products by User Role for WooCommerce](https://wordpress.org/plugins/woo-products-restricted-users/) (free)
 *   RedSys, Bizum and Ceca payment gateways for [WooCommerce](https://codection.com/plugin/redsys-gateway-for-woocommerce/), [Contact Form 7](https://codection.com/plugin/redsys-gateway-for-contact-form-7/), [Gravity Forms](https://codection.com/plugin/redsys-bizum-gateway-for-gravity-forms/), [WPForms](https://codection.com/plugin/redsys-gateway-for-wpforms/), [GiveWP](https://codection.com/plugin/redsys-bizum-for-givewp/), [Easy Digital Downloads](https://codection.com/plugin/redsys-gateway-for-edd-pro/) and more (premium)
 
 == Installation ==
@@ -298,6 +298,9 @@ Thank you! A review in wordpress.org helps a lot, and you can also [buy us a cof
 8. Welcome email template
 
 == Changelog ==
+
+= 3.2.9 - 2026-12-03 =
+*   Improved: when the import has errors or warnings, users not present in the CSV are not deleted (nor have their role changed) to avoid removing users by mistake. Until now this happened silently; now the results show a notice that explains it and lists the rows with errors or warnings and what is wrong in each one (also in the recurring import log and in WP-CLI)
 
 = 3.2.8 - 2026-11-30 =
 *   Fixed: values that were already valid UTF-8 could be changed when PHP's mbstring detection order put another encoding first (for example SJIS-win), so a Japanese name like 恵聡 was saved as 諱ｵ閨｡. Now the importer and the exporter keep UTF-8 values as they are and only convert the ones in other encodings
