@@ -216,9 +216,11 @@ class ACUI_Homepage{
 		</style>
 		<?php do_action( 'acui_homepage_start' ); ?>
 
-		<p class="acui-mode-switch">
+		<p class="acui-mode-switch<?php echo $wizard ? ' acui-mode-switch-wizard' : ''; ?>">
 			<?php if( $wizard ): ?>
-			<a href="<?php echo esc_url( ACUI_Wizard::switch_mode_url( 'classic' ) ); ?>"><?php _e( 'Switch to classic mode', 'import-users-from-csv-with-meta' ); ?></a>
+			<span class="dashicons dashicons-controls-forward" aria-hidden="true"></span>
+			<span><?php _e( 'Are your files already in the format of this plugin? The classic mode imports them in one click: choose the file and press Start importing.', 'import-users-from-csv-with-meta' ); ?></span>
+			<a class="button" href="<?php echo esc_url( ACUI_Wizard::switch_mode_url( 'classic' ) ); ?>"><?php _e( 'Switch to classic mode', 'import-users-from-csv-with-meta' ); ?></a>
 			<?php else: ?>
 			<a href="<?php echo esc_url( ACUI_Wizard::switch_mode_url( 'wizard' ) ); ?>"><?php _e( 'Try the new import assistant: match your columns, whatever their names', 'import-users-from-csv-with-meta' ); ?></a>
 			<?php endif; ?>

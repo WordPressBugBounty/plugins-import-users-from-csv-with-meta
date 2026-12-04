@@ -463,6 +463,26 @@ details.acui-log-section[open] > .acui-log-section__summary .acui-log-section__c
     text-align: right;
 }
 
+.acui .acui-mode-switch.acui-mode-switch-wizard{
+    display: flex;
+    align-items: center;
+    gap: 8px 12px;
+    flex-wrap: wrap;
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    text-align: left;
+    background: #f0f6fc;
+    border-left: 4px solid #72aee6;
+}
+
+.acui .acui-mode-switch.acui-mode-switch-wizard span:not(.dashicons){
+    flex: 1 1 300px;
+}
+
+.acui .acui-mode-switch.acui-mode-switch-wizard .dashicons{
+    color: #2271b1;
+}
+
 .acui-wizard-steps{
     display: flex;
     margin: 0 0 4px;

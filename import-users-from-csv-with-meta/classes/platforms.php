@@ -37,6 +37,17 @@ class ACUI_Platforms{
                     'tax exempt' => 'meta:shopify_tax_exempt',
                     'tags' => 'meta:shopify_tags',
                 ),
+                'copy' => array(
+                    'first_name' => array( 'billing_first_name', 'shipping_first_name' ),
+                    'last_name' => array( 'billing_last_name', 'shipping_last_name' ),
+                    'billing_company' => 'shipping_company',
+                    'billing_address_1' => 'shipping_address_1',
+                    'billing_address_2' => 'shipping_address_2',
+                    'billing_city' => 'shipping_city',
+                    'billing_state' => 'shipping_state',
+                    'billing_country' => 'shipping_country',
+                    'billing_postcode' => 'shipping_postcode',
+                ),
                 'notice' => __( 'Shopify does not export passwords, so customers will need to set a new one with "Lost your password?" or the welcome email.', 'import-users-from-csv-with-meta' ),
             ),
             'magento' => array(
@@ -67,6 +78,10 @@ class ACUI_Platforms{
                     'password' => 'skip',
                     'rp_token' => 'skip',
                     'rp_token_created_at' => 'skip',
+                ),
+                'copy' => array(
+                    'first_name' => 'billing_first_name',
+                    'last_name' => 'billing_last_name',
                 ),
                 'notice' => __( 'Magento passwords are encrypted in a way that WordPress cannot read, so they are not imported: customers will need to set a new one with "Lost your password?" or the welcome email. Addresses are in a separate Magento file.', 'import-users-from-csv-with-meta' ),
             ),
@@ -153,6 +168,34 @@ class ACUI_Platforms{
         $platforms = self::get_platforms();
 
         return isset( $platforms[ $id ] ) ? $platforms[ $id ] : false;
+    }
+
+    static function get_copies( $id, $names ){
+        $platform = self::get( $id );
+
+        if( !$platform || empty( $platform['copy'] ) || !class_exists( 'WooCommerce' ) )
+            return array();
+
+        $names = array_map( 'strtolower', $names );
+        $present = array_values( $names );
+        $copies = array();
+
+        foreach( $platform['copy'] as $from => $targets ){
+            $source = array_search( $from, $names, true );
+
+            if( $source === false )
+                continue;
+
+            foreach( (array) $targets as $target ){
+                if( in_array( $target, $present, true ) )
+                    continue;
+
+                $present[] = $target;
+                $copies[] = array( 'source' => $source, 'name' => $target );
+            }
+        }
+
+        return $copies;
     }
 
     static function apply( $headers, $columns, $target_keys ){

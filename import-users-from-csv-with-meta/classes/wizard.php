@@ -13,7 +13,32 @@ class ACUI_Wizard{
     }
 
     static function is_active(){
-        return (bool) apply_filters( 'acui_wizard_active', get_user_meta( get_current_user_id(), self::MODE_META, true ) !== 'classic' );
+        return (bool) apply_filters( 'acui_wizard_active', self::get_mode() !== 'classic' );
+    }
+
+    static function get_mode(){
+        $user_id = get_current_user_id();
+        $mode = get_user_meta( $user_id, self::MODE_META, true );
+
+        if( $mode === 'classic' || $mode === 'wizard' )
+            return $mode;
+
+        $mode = self::site_imported_before() ? 'classic' : 'wizard';
+        $mode = apply_filters( 'acui_default_import_mode', $mode, $user_id );
+
+        if( $user_id )
+            update_user_meta( $user_id, self::MODE_META, $mode );
+
+        return $mode;
+    }
+
+    static function site_imported_before(){
+        if( get_option( 'acui_last_roles_used', 'not-exists' ) !== 'not-exists' )
+            return true;
+
+        $options = get_option( 'acui_settings' );
+
+        return is_array( $options ) && !empty( $options['import_backend'] );
     }
 
     static function switch_mode_url( $mode ){
@@ -824,7 +849,8 @@ class ACUI_Wizard{
         $transforms = $mapping['transforms'];
         $manager = new SplFileObject( $state['path'] );
         $manager->fgetcsv( $state['delimiter'], '"', $escape );
-        $header = array_merge( array( 'Username', 'Email' ), array_values( $others ), wp_list_pluck( $fixed, 'name' ) );
+        $copies = ACUI_Platforms::get_copies( isset( $state['platform'] ) ? $state['platform'] : '', $others + array_combine( array_map( function( $position ){ return 'fixed' . $position; }, array_keys( $fixed ) ), wp_list_pluck( $fixed, 'name' ) ) );
+        $header = array_merge( array( 'Username', 'Email' ), array_values( $others ), wp_list_pluck( $fixed, 'name' ), wp_list_pluck( $copies, 'name' ) );
         $changed = array();
 
         foreach( array_keys( $others ) as $position => $i ){
@@ -880,6 +906,9 @@ class ACUI_Wizard{
 
             foreach( $fixed as $field )
                 $line[] = $field['value'];
+
+            foreach( $copies as $copy )
+                $line[] = is_int( $copy['source'] ) ? $row[ $copy['source'] ] : $fixed[ (int) substr( $copy['source'], 5 ) ]['value'];
 
             fputcsv( $output, $line, ',', '"', $escape );
         }

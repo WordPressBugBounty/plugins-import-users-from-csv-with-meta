@@ -4,7 +4,7 @@ Donate link: https://codection.com/go/donate-import-users-from-csv-with-meta/
 Tags: import users, export users, csv, migrate users, bulk import
 Requires at least: 5.5
 Tested up to: 7.2
-Stable tag: 3.3.0
+Stable tag: 3.3.2
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -305,6 +305,14 @@ Thank you! A review in wordpress.org helps a lot, and you can also [buy us a cof
 8. Welcome email template
 
 == Changelog ==
+
+= 3.3.2 - 2026-12-04 =
+*   Changed: on sites that already imported users with the plugin, the import screen opens in the classic mode again (choose the file and import in one click). The import assistant opens by default only on sites where nobody has imported yet. Each user can still switch between both modes, and the choice is kept
+*   Improved: in the assistant, the link to the classic mode is now a visible box at the top that explains what the classic mode does
+*   New: the filter acui_default_import_mode changes the mode used the first time a user opens the import screen
+
+= 3.3.1 - 2026-12-03 =
+*   Improved: when WooCommerce is active, the first and last name of the customers recognised in a Shopify export are also saved in their billing and shipping details, and their default address is saved as the shipping address too, so the checkout and My account are ready. The first and last name of a Magento export are also saved in the billing details. Columns already in the file are not overwritten
 
 = 3.3.0 - 2026-12-03 =
 *   New: the first step of the import assistant has a "Start with an example" panel. Each example can be tried (the assistant reads it, matches its columns and shows the preview, but it does not import it) or downloaded: users from a spreadsheet with free column names and one wrong row, WooCommerce customers (when WooCommerce is active), users moved from another WordPress with their encrypted passwords, an Excel file in Spanish with semicolons and Windows-1252 encoding, and an update of existing users of the site. When LearnDash, Tutor LMS, Ultimate Member, BuddyPress or BuddyBoss are active without their add-on, the panel also shows what the add-on imports
