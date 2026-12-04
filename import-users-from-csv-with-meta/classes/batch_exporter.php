@@ -22,6 +22,7 @@ class ACUI_Batch_Exporter{
     protected $order_fields_alphabetically = false;
     protected $double_encapsulate_serialized_values = false;
 	protected $display_arrays_as_comma_separated_list_of_values = false;
+	protected $for_migration = false;
 	protected $export_password_hashes = true;
     protected $filtered_columns = array();
     protected $orderby = '';
@@ -264,6 +265,10 @@ class ACUI_Batch_Exporter{
 
     function get_display_arrays_as_comma_separated_list_of_values(){
         return $this->display_arrays_as_comma_separated_list_of_values;
+    }
+
+    function set_for_migration( $for_migration ){
+        $this->for_migration = filter_var( $for_migration, FILTER_VALIDATE_BOOLEAN );
     }
 
     function set_export_password_hashes( $export_password_hashes ){
@@ -1089,7 +1094,7 @@ class ACUI_Batch_Exporter{
 	}
 
     function clean_bad_characters_formulas( $value, $key, $user ){
-        if( !is_string( $value ) )
+        if( !is_string( $value ) || $this->for_migration )
             return $value;
 
 		if( strlen( $value ) == 0 )

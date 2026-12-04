@@ -241,6 +241,7 @@ class ACUI_Homepage{
 
 				<div class="acui-import-options">
 				<?php if( $wizard ): ?>
+				<?php ACUI_Examples::render(); ?>
 				<ol class="acui-wizard-steps">
 					<li data-step="1"><span class="acui-wizard-step-number">1</span><?php _e( 'File', 'import-users-from-csv-with-meta' ); ?></li>
 					<li data-step="2"><span class="acui-wizard-step-number">2</span><?php _e( 'Columns', 'import-users-from-csv-with-meta' ); ?></li>
@@ -351,7 +352,12 @@ class ACUI_Homepage{
 								<label class="acui-file-source__option">
 									<input type="radio" name="acui_file_source" value="path">
 									<span class="acui-file-source__title"><?php _e( 'Use a URL or a file on this server', 'import-users-from-csv-with-meta' ); ?></span>
-									<span class="acui-file-source__hint"><?php _e( 'Google Sheets, a link to a CSV or a path in uploads', 'import-users-from-csv-with-meta' ); ?></span>
+									<span class="acui-file-source__hint"><?php _e( 'A link to a CSV or a path in uploads', 'import-users-from-csv-with-meta' ); ?></span>
+								</label>
+								<label class="acui-file-source__option">
+									<input type="radio" name="acui_file_source" value="gsheet">
+									<span class="acui-file-source__title"><?php _e( 'Google Sheets', 'import-users-from-csv-with-meta' ); ?></span>
+									<span class="acui-file-source__hint"><?php _e( 'Paste the link of your spreadsheet', 'import-users-from-csv-with-meta' ); ?></span>
 								</label>
 							</fieldset>
 
@@ -373,9 +379,12 @@ class ACUI_Homepage{
 									<button type="button" class="button acui-check-path-btn" data-target="path_to_file"><?php _e( 'Check', 'import-users-from-csv-with-meta' ); ?></button>
 								</div>
 								<p class="acui-path-check-result" data-target="path_to_file" style="display:none;"></p>
+								<ol class="acui-path-help acui-gsheet-help" hidden>
+									<li><?php _e( 'In Google Sheets, click <strong>Share</strong> and, in General access, choose <strong>Anyone with the link</strong> (Viewer is enough).', 'import-users-from-csv-with-meta' ); ?></li>
+									<li><?php _e( 'Open the tab with your users, copy the link from the address bar and paste it here. That tab is the one imported.', 'import-users-from-csv-with-meta' ); ?></li>
+								</ol>
 								<ul id="acui_path_help" class="acui-path-help">
 									<li><?php _e( '<strong>A URL</strong> to a CSV file, for example <code>https://example.com/users.csv</code>', 'import-users-from-csv-with-meta' ); ?></li>
-									<li><?php _e( '<strong>Google Sheets</strong>: in File &gt; Share &gt; Publish to the web, choose "Comma-separated values (.csv)" and paste the link', 'import-users-from-csv-with-meta' ); ?></li>
 									<li><?php printf( __( '<strong>A file on this server</strong> inside the uploads folder, for example %s. Files outside that folder are rejected for security reasons.', 'import-users-from-csv-with-meta' ), '<code>' . esc_html( $sample_path ) . '</code>' ); ?></li>
 								</ul>
 								<p class="acui-recurring-hint"><span class="dashicons dashicons-update" aria-hidden="true"></span>
@@ -389,7 +398,9 @@ class ACUI_Homepage{
 								</p>
 							</div>
 
+							<?php if( !$wizard ): ?>
 							<p class="acui-templates"><span class="dashicons dashicons-media-spreadsheet" aria-hidden="true"></span> <?php _e( 'No file yet? Download a template with example data:', 'import-users-from-csv-with-meta' ); ?> <?php echo ACUI_CSV_Templates::get_links_html(); ?></p>
+							<?php endif; ?>
 
 							<?php if( !is_plugin_active( 'import-export-users-customers-file-formats/import-export-users-customers-file-formats.php' ) ): ?>
 							<p class="description"><?php printf( __( 'You can also import <strong>XLSX, XLS, ODS or XML</strong> files with the <a href="%s" target="_blank">File Formats addon</a>.', 'import-users-from-csv-with-meta' ), esc_url( ACUIHelper()->premium_url( 'file-formats-addon', 'homepage-file-field' ) ) ); ?></p>
@@ -755,9 +766,13 @@ class ACUI_Homepage{
 		});
 
 		$( 'input[name="acui_file_source"]' ).on( 'change', function(){
-			var path = $( 'input[name="acui_file_source"]:checked' ).val() === 'path';
+			var source = $( 'input[name="acui_file_source"]:checked' ).val();
+			var path = source === 'path' || source === 'gsheet';
 			$( '#upload_file' ).toggle( !path );
 			$( '#introduce_path' ).toggle( path );
+			$( '.acui-gsheet-help' ).prop( 'hidden', source !== 'gsheet' );
+			$( '#acui_path_help' ).prop( 'hidden', source === 'gsheet' );
+			$( '#path_to_file' ).attr( 'placeholder', source === 'gsheet' ? 'https://docs.google.com/spreadsheets/d/…/edit#gid=0' : 'https://example.com/users.csv' );
 		} );
 
 		function acui_show_file_name(){

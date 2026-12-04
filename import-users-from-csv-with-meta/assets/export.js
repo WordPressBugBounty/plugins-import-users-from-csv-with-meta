@@ -63,6 +63,7 @@
 				double_encapsulate_serialized_values: double_encapsulate_serialized_values,
 				display_arrays_as_comma_separated_list_of_values: display_arrays_as_comma_separated_list_of_values,
 				export_password_hashes: export_password_hashes,
+				acui_export_purpose: $this.$form.find( '[name="acui_export_purpose"]:checked' ).val() || '',
 				columns: $this.$form.find( '[name="columns"]' ).val(),
 				orderby: $this.$form.find( '[name="orderby"]' ).val(),
 				order: $this.$form.find( '[name="order"]' ).val(),

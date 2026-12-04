@@ -127,6 +127,18 @@ class ACUI_Wizard{
                 'fixed_add' => __( 'Add a field with the same value for every user', 'import-users-from-csv-with-meta' ),
                 'fixed_value' => __( 'Value', 'import-users-from-csv-with-meta' ),
                 'fixed_remove' => __( 'Remove', 'import-users-from-csv-with-meta' ),
+                /* translators: %s: name of the platform, like Shopify */
+                'platform_detected' => __( 'This file looks like an export of users or customers from %s. Its columns have been matched for you: check them before continuing.', 'import-users-from-csv-with-meta' ),
+                /* translators: %s: name of the platform, like Shopify */
+                'platform_role' => __( 'New users will get the Customer role of WooCommerce. You can change it in the next step.', 'import-users-from-csv-with-meta' ),
+                'platform_pill' => __( 'From %s', 'import-users-from-csv-with-meta' ),
+                'example_title' => __( 'This is an example: nothing will be imported.', 'import-users-from-csv-with-meta' ),
+                /* translators: %s: name of the example */
+                'example_text' => __( 'You are trying "%s". Choose your own file in the first step to import real users.', 'import-users-from-csv-with-meta' ),
+                /* translators: %s: name of the example */
+                'example_text_import' => __( 'You are trying "%s" on a test site, so you can import it.', 'import-users-from-csv-with-meta' ),
+                'example_own_file' => __( 'Use my own file', 'import-users-from-csv-with-meta' ),
+                'example_import' => __( 'Examples are not imported', 'import-users-from-csv-with-meta' ),
                 'need_fixed_value' => __( 'Write the value of each field added with the same value for every user, or remove it.', 'import-users-from-csv-with-meta' ),
             ),
         ) );
@@ -215,20 +227,20 @@ class ACUI_Wizard{
             'user_url' => array( 'website', 'web', 'url', 'site', 'sitioweb', 'paginaweb', 'siteweb', 'siteinternet', 'webseite', 'homepage', 'sitoweb' ),
             'description' => array( 'description', 'bio', 'biography', 'biografia', 'descripcion', 'biographie', 'beschreibung', 'descrizione', 'descricao' ),
             'role' => array( 'role', 'roles', 'userrole', 'rol', 'roles', 'rolle', 'ruolo', 'papel', 'funcao' ),
-            'user_registered' => array( 'registered', 'registrationdate', 'dateregistered', 'signupdate', 'fechaalta', 'fechadealta', 'fecharegistro', 'fechaderegistro', 'dateinscription', 'datedinscription', 'registrierungsdatum', 'dataregistrazione', 'datadiregistrazione', 'datacadastro', 'datadecadastro', 'dataderegisto' ),
+            'user_registered' => array( 'registered', 'registrationdate', 'dateregistered', 'signupdate', 'fechaalta', 'fechadealta', 'fecharegistro', 'fechaderegistro', 'dateinscription', 'datedinscription', 'registrierungsdatum', 'dataregistrazione', 'datadiregistrazione', 'datacadastro', 'datadecadastro', 'dataderegisto', 'createdat', 'created', 'datecreated', 'joined', 'joindate', 'datejoined', 'membersince', 'subscribedat', 'customersince' ),
             'locale' => array( 'locale', 'language', 'idioma', 'langue', 'sprache', 'lingua' ),
         );
 
         if( class_exists( 'WooCommerce' ) ){
             $aliases = array_merge( $aliases, array(
-                'billing_phone' => array( 'phone', 'telephone', 'phonenumber', 'mobile', 'telefono', 'tel', 'movil', 'celular', 'telefon', 'handy', 'cellulare', 'telemovel' ),
+                'billing_phone' => array( 'phone', 'telephone', 'phonenumber', 'mobile', 'mobilephone', 'cellphone', 'telefono', 'tel', 'movil', 'celular', 'telefon', 'handy', 'cellulare', 'telemovel' ),
                 'billing_company' => array( 'company', 'empresa', 'compania', 'societe', 'entreprise', 'firma', 'unternehmen', 'azienda', 'societa' ),
                 'billing_address_1' => array( 'address', 'address1', 'street', 'direccion', 'domicilio', 'adresse', 'strasse', 'anschrift', 'indirizzo', 'endereco', 'morada' ),
                 'billing_address_2' => array( 'address2' ),
                 'billing_city' => array( 'city', 'town', 'ciudad', 'localidad', 'poblacion', 'municipio', 'ville', 'stadt', 'ort', 'citta', 'cidade' ),
                 'billing_postcode' => array( 'postcode', 'zip', 'zipcode', 'postalcode', 'codigopostal', 'cp', 'codepostal', 'plz', 'postleitzahl', 'cap', 'cep' ),
-                'billing_state' => array( 'state', 'province', 'county', 'region', 'provincia', 'estado', 'etat', 'bundesland', 'regione', 'distrito' ),
-                'billing_country' => array( 'country', 'pais', 'pays', 'land', 'paese' ),
+                'billing_state' => array( 'state', 'province', 'county', 'region', 'provincia', 'estado', 'etat', 'bundesland', 'regione', 'distrito', 'statecode', 'provincecode', 'regioncode', 'stateprovince' ),
+                'billing_country' => array( 'country', 'pais', 'pays', 'land', 'paese', 'countrycode', 'countryiso', 'countryid' ),
             ) );
         }
 
@@ -317,7 +329,7 @@ class ACUI_Wizard{
             $columns[0] = array( 'target' => 'user_login', 'match' => 'position', 'meta_key' => '' );
         }
 
-        return $columns;
+        return ACUI_Platforms::apply( $headers, $columns, $target_keys );
     }
 
     static function state_key(){
@@ -412,10 +424,25 @@ class ACUI_Wizard{
         $name = '';
         $delete = array();
 
-        if( !empty( $_FILES['uploadfile']['error'] ) && (int) $_FILES['uploadfile']['error'] !== UPLOAD_ERR_NO_FILE )
+        $example = !empty( $_POST['acui_example'] ) ? sanitize_key( wp_unslash( $_POST['acui_example'] ) ) : '';
+        $examples = ACUI_Examples::get_examples();
+
+        if( $example !== '' && !isset( $examples[ $example ] ) )
+            wp_send_json_error( array( 'message' => __( 'This example does not exist.', 'import-users-from-csv-with-meta' ) ) );
+
+        if( $example !== '' ){
+            $file = ACUI_Examples::write( $example );
+
+            if( is_wp_error( $file ) )
+                wp_send_json_error( array( 'message' => $file->get_error_message() ) );
+
+            $name = $examples[ $example ]['filename'];
+            $delete[] = $file;
+        }
+        elseif( !empty( $_FILES['uploadfile']['error'] ) && (int) $_FILES['uploadfile']['error'] !== UPLOAD_ERR_NO_FILE )
             wp_send_json_error( array( 'message' => ACUI_Private_Files::upload_error_message( $_FILES['uploadfile']['error'] ) ) );
 
-        if( !empty( $_FILES['uploadfile']['tmp_name'] ) ){
+        elseif( !empty( $_FILES['uploadfile']['tmp_name'] ) ){
             $name = sanitize_file_name( wp_unslash( $_FILES['uploadfile']['name'] ) );
             $extension = strtolower( pathinfo( $name, PATHINFO_EXTENSION ) );
             $allowed_extensions = apply_filters( 'acui_allowed_upload_extensions', array( 'csv' ) );
@@ -453,6 +480,9 @@ class ACUI_Wizard{
             }
 
             $name = $is_url ? wp_basename( (string) wp_parse_url( $path, PHP_URL_PATH ) ) : wp_basename( $file );
+
+            if( $is_url && strtolower( (string) wp_parse_url( $path, PHP_URL_HOST ) ) === 'docs.google.com' )
+                $name = 'Google Sheets';
 
             if( $is_url )
                 $delete[] = $file;
@@ -499,6 +529,8 @@ class ACUI_Wizard{
             'encoding' => $analysis['encoding'],
             'columns' => count( $analysis['headers'] ),
             'rows' => $analysis['rows'],
+            'example' => $example,
+            'platform' => ACUI_Platforms::detect( $analysis['headers'] ),
             'time' => time(),
         ), false );
 
@@ -516,6 +548,12 @@ class ACUI_Wizard{
             'delimiter' => $analysis['delimiter'] === "\t" ? 'Tab' : $analysis['delimiter'],
             'encoding' => $analysis['encoding'],
             'columns' => $columns,
+            'platform' => self::describe_platform( $analysis['headers'] ),
+            'example' => $example === '' ? false : array(
+                'title' => $examples[ $example ]['title'],
+                'allow_import' => ACUI_Examples::allow_import(),
+                'settings' => isset( $examples[ $example ]['settings'] ) ? $examples[ $example ]['settings'] : array(),
+            ),
         ) );
     }
 
@@ -794,6 +832,9 @@ class ACUI_Wizard{
                 $changed[] = $position + 2;
         }
 
+        $dates = array_keys( array_map( 'strtolower', $others ), 'user_registered', true );
+        $unescape = isset( $state['platform'] ) && $state['platform'] === 'wordpress';
+
         foreach( array_keys( $fixed ) as $position ){
             if( strtolower( $fixed[ $position ]['name'] ) !== 'role' )
                 $changed[] = count( $others ) + 2 + $position;
@@ -819,6 +860,12 @@ class ACUI_Wizard{
             foreach( $transforms as $i => $transform )
                 $row[ $i ] = self::apply_transform( $row[ $i ], $transform );
 
+            foreach( $dates as $i )
+                $row[ $i ] = self::normalize_date( $row[ $i ] );
+
+            if( $unescape )
+                $row = array_map( array( __CLASS__, 'unescape_formula' ), $row );
+
             $email = ( $mapping['email'] === null ) ? '' : $row[ $mapping['email'] ];
 
             if( $mapping['login'] !== null && trim( $row[ $mapping['login'] ] ) !== '' )
@@ -841,6 +888,32 @@ class ACUI_Wizard{
         unset( $manager );
 
         return $changed;
+    }
+
+    static function describe_platform( $headers ){
+        $platform = ACUI_Platforms::get( ACUI_Platforms::detect( $headers ) );
+
+        if( !$platform )
+            return false;
+
+        $role = ( !empty( $platform['customers'] ) && wp_roles()->is_role( 'customer' ) ) ? 'customer' : '';
+
+        return array( 'name' => $platform['name'], 'notice' => isset( $platform['notice'] ) ? $platform['notice'] : '', 'role' => $role );
+    }
+
+    static function unescape_formula( $value ){
+        return preg_match( "/^'[\t\r+\-=@]/", (string) $value ) ? substr( $value, 1 ) : $value;
+    }
+
+    static function normalize_date( $value ){
+        $value = trim( (string) $value );
+
+        if( $value === '' || preg_match( '/^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}(:\d{2})?)?$/', $value ) )
+            return $value;
+
+        $time = strtotime( $value );
+
+        return $time === false ? $value : gmdate( 'Y-m-d H:i:s', $time );
     }
 
     static function header_key( $header ){
@@ -942,6 +1015,11 @@ class ACUI_Wizard{
     }
 
     static function build_import_file( $data ){
+        $state = self::get_valid_state( $data );
+
+        if( is_array( $state ) && !empty( $state['example'] ) && !ACUI_Examples::allow_import() )
+            return new WP_Error( 'acui_example_import', __( 'This is an example file and it is not imported. Choose your own file in the first step.', 'import-users-from-csv-with-meta' ) );
+
         $path = self::prepare_file( $data );
 
         if( !is_string( $path ) )

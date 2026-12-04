@@ -4,7 +4,7 @@ Donate link: https://codection.com/go/donate-import-users-from-csv-with-meta/
 Tags: import users, export users, csv, migrate users, bulk import
 Requires at least: 5.5
 Tested up to: 7.2
-Stable tag: 3.2.9
+Stable tag: 3.3.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,7 +12,7 @@ Bulk import and export WordPress users and WooCommerce customers from CSV, inclu
 
 == Description ==
 
-**Try it on a free demo site: [https://demo.tastewp.com/import-users-from-csv-with-meta](https://demo.tastewp.com/import-users-from-csv-with-meta)**
+**Try it in your browser: click "Live Preview" above to open a demo site and import one of the example files in a few clicks.**
 
 Import, export and migrate WordPress users and WooCommerce customers with a CSV file. A step by step assistant matches the columns of any file with WordPress and WooCommerce fields, shows you a preview of what will happen and imports thousands of users in batches, keeping their roles, passwords and custom fields.
 
@@ -22,7 +22,14 @@ Import, export and migrate WordPress users and WooCommerce customers with a CSV 
 
 ✅ Free, with optional premium add-ons for special needs
 
-### 🆕 New in 3.1
+### 🆕 New in 3.3
+
+*   **Start with an example**: try the importer with ready-made files (users from a spreadsheet, WooCommerce customers, users moved from another WordPress with their passwords, an Excel file in another language, an update of existing users) and see the column matching and the preview before preparing your own file. Nothing is imported from an example, and the panel can be closed
+*   **Move users from Shopify, Magento, Ghost, Mailchimp or another WordPress**: the assistant recognises the export file of these platforms and matches its columns for you, with WooCommerce billing fields, registration dates and the Customer role
+*   **Export to move users to another WordPress**: one click to get a file with all the columns and the encrypted passwords, ready to import in the other site
+*   **Google Sheets**: paste the link of a shared spreadsheet and import it, without downloading anything
+
+### New in 3.1
 
 *   **Export WooCommerce guest customers**: the customers who bought without creating an account, with the billing and shipping details of their last order. Import the file later to create an account for each of them
 *   **Transform values while importing**: replace a text ("United States" → "US"), add a prefix to phone numbers, change upper or lower case or fill empty cells, without editing the file
@@ -288,16 +295,30 @@ Thank you! A review in wordpress.org helps a lot, and you can also [buy us a cof
 
 == Screenshots ==
 
-1. Step 1: choose a CSV from your computer, a URL, Google Sheets or a file on the server, or start from a template
-2. Step 2: the columns of any file are matched with WordPress and WooCommerce fields, values can be transformed and fields with the same value for every user can be added
+1. Step 1: start with an example, or choose a CSV from your computer, a URL, a file on the server or Google Sheets
+2. Step 2: a Shopify customer export recognised and its columns matched with WordPress and WooCommerce fields
 3. Step 3: role of the new users, users who already exist and welcome email
-4. Step 4: preview of the import, with the transformed values, the users that will be created or updated and the rows with errors
+4. Step 4: preview of the import, with the users that will be created or updated and the rows with errors
 5. Result of the import
-6. Export with filters, WooCommerce guest customers and the column picker
+6. Export to move the users to another WordPress, with their passwords
 7. History of the imports and exports
 8. Welcome email template
 
 == Changelog ==
+
+= 3.3.0 - 2026-12-03 =
+*   New: the first step of the import assistant has a "Start with an example" panel. Each example can be tried (the assistant reads it, matches its columns and shows the preview, but it does not import it) or downloaded: users from a spreadsheet with free column names and one wrong row, WooCommerce customers (when WooCommerce is active), users moved from another WordPress with their encrypted passwords, an Excel file in Spanish with semicolons and Windows-1252 encoding, and an update of existing users of the site. When LearnDash, Tutor LMS, Ultimate Member, BuddyPress or BuddyBoss are active without their add-on, the panel also shows what the add-on imports
+*   New: the examples panel can be closed for each user and opened again with "Show examples". It is also closed after the first import with created or updated users
+*   New: the filters acui_examples and acui_example_addon_cards change the examples and the add-on cards, and acui_examples_allow_import lets the examples be imported, for demo and test sites
+*   Removed: the line with links to download templates in the first step of the assistant, replaced by the examples panel (it stays in the classic mode)
+*   New: the assistant recognises the customer exports of Shopify and Magento / Adobe Commerce, the member exports of Ghost and Mailchimp and the exports of this plugin in another WordPress. It matches their columns (addresses to the WooCommerce billing fields, platform data to custom fields, technical columns skipped), explains what happens with the passwords and, for Shopify and Magento, proposes the Customer role when WooCommerce is active. The filter acui_wizard_platforms adds or changes these profiles
+*   New: dates of the registration date column in other formats (for example 2019-10-30T14:52:08.000Z) are converted to the WordPress format
+*   New: more column names are recognised: created at, joined, member since, province code, country code, mobile phone and others
+*   New: the export has a "What is the file for?" choice. "Move the users to another WordPress" exports all the columns with the encrypted passwords and without converting dates or serialized values, and without the protection against spreadsheet formulas, so values like +34 600 000 000 are not changed
+*   New: when a file exported by this plugin is imported, the apostrophe added by the protection against spreadsheet formulas is removed, also in files exported with earlier versions
+*   New: Google Sheets has its own option in the first step. The link of the spreadsheet (or of one of its tabs) is converted to its CSV export, and if the spreadsheet is not shared with "Anyone with the link" the import explains it instead of failing with a generic error
+*   Improved: the card of the AI Assistants (MCP) add-on is shown once every 30 days instead of on every visit (always while the MCP Adapter plugin is active), and the line in the sidebar follows it. When it is closed it is not shown again. The filter acui_mcp_card_interval changes the interval
+*   Improved: new screenshots
 
 = 3.2.9 - 2026-12-03 =
 *   Improved: when the import has errors or warnings, users not present in the CSV are not deleted (nor have their role changed) to avoid removing users by mistake. Until now this happened silently; now the results show a notice that explains it and lists the rows with errors or warnings and what is wrong in each one (also in the recurring import log and in WP-CLI)

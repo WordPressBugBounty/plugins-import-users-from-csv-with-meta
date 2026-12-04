@@ -13,6 +13,7 @@
     var analysis = null;
     var preview = null;
     var fileChanged = true;
+    var example = '';
 
     function format(text, args) {
         var position = 0;
@@ -56,10 +57,14 @@
         return $('#introduce_path').is(':visible');
     }
 
-    function analyze() {
+    function analyze(exampleId) {
         var data = new FormData($form[0]);
 
-        if (usingPath()) {
+        if (exampleId) {
+            data.delete('uploadfile');
+            data.delete('path_to_file');
+            data.append('acui_example', exampleId);
+        } else if (usingPath()) {
             if (String($('#path_to_file').val() ?? '').trim() === '') {
                 alert(i18n.enter_path);
                 return;
@@ -73,13 +78,14 @@
             data.delete('path_to_file');
         }
 
-        if (!fileChanged && analysis) {
+        if (!exampleId && !fileChanged && analysis) {
             go(2);
             return;
         }
 
         data.append('action', 'acui_wizard_analyze');
         $next.prop('disabled', true).text(i18n.analyzing);
+        $wrap.find('.acui-examples__try').prop('disabled', true);
 
         $.ajax({
             type: 'POST',
@@ -92,8 +98,11 @@
             if (response.success) {
                 analysis = response.data;
                 fileChanged = false;
+                example = exampleId || '';
                 $('#acui_wizard_token').val(analysis.token);
                 render();
+                applyPlatform();
+                applyExample();
                 go(2);
                 return;
             }
@@ -108,11 +117,99 @@
         }).fail(function () {
             alert(i18n.error_thrown);
         }).always(function () {
+            $wrap.find('.acui-examples__try').prop('disabled', false);
             if (currentStep() === 1) {
                 $next.prop('disabled', false).text(i18n.continue);
             }
         });
     }
+
+    function applyPlatform() {
+        $wrap.find('.acui-wizard-platform').remove();
+
+        if (!analysis.platform) {
+            return;
+        }
+
+        var $notice = $('<div class="acui-wizard-platform" role="status">').append(
+            $('<p>').text(format(i18n.platform_detected, [analysis.platform.name]))
+        );
+
+        if (analysis.platform.notice) {
+            $notice.append($('<p>').text(analysis.platform.notice));
+        }
+
+        if (analysis.platform.role) {
+            $notice.append($('<p>').text(i18n.platform_role));
+            $wrap.find('input[name="acui_role_mode"][value="custom"]').prop('checked', true).trigger('change');
+            $wrap.find('select[name="role[]"]').val([analysis.platform.role]).trigger('change');
+        }
+
+        $wrap.find('#acui_wizard_columns').prepend($notice);
+    }
+
+    function exampleBlocked() {
+        return !!(example && analysis && analysis.example && !analysis.example.allow_import);
+    }
+
+    function applyExample() {
+        $wrap.find('.acui-wizard-example').remove();
+
+        if (!example || !analysis.example) {
+            return;
+        }
+
+        $.each(analysis.example.settings || {}, function (name, value) {
+            $form.find('[name="' + name + '"]').val(value).trigger('change');
+        });
+
+        var allow = analysis.example.allow_import;
+        var $notice = $('<div class="acui-wizard-example" role="status">').append(
+            $('<p>').append(
+                allow ? $() : $('<strong>').text(i18n.example_title),
+                document.createTextNode(' ' + format(allow ? i18n.example_text_import : i18n.example_text, [analysis.example.title]))
+            ),
+            $('<button type="button" class="button acui-wizard-example-own">').text(i18n.example_own_file)
+        );
+
+        $wrap.find('#acui_wizard_columns, #acui_wizard_preview').each(function () {
+            $(this).prepend($notice.clone());
+        });
+    }
+
+    function leaveExample() {
+        $('#uploadfile_btn').prop('disabled', false);
+        example = '';
+        analysis = null;
+        preview = null;
+        fileChanged = true;
+        $('#acui_wizard_token').val('');
+        $wrap.find('.acui-wizard-example').remove();
+        go(1);
+    }
+
+    function setExamplesHidden(hidden) {
+        var $box = $('#acui_examples');
+        $box.prop('hidden', hidden);
+        $wrap.find('.acui-examples-reopen').prop('hidden', !hidden);
+        $.post(acui_wizard.ajaxurl, { action: 'acui_examples_visibility', security: $box.data('nonce'), hidden: hidden ? 1 : 0 });
+    }
+
+    $wrap.on('click', '.acui-examples__try', function () {
+        analyze(String($(this).data('example')));
+    });
+
+    $wrap.on('click', '.acui-examples__close', function () {
+        setExamplesHidden(true);
+        $wrap.find('.acui-examples__show').trigger('focus');
+    });
+
+    $wrap.on('click', '.acui-examples__show', function (event) {
+        event.preventDefault();
+        setExamplesHidden(false);
+    });
+
+    $wrap.on('click', '.acui-wizard-example-own', leaveExample);
 
     function buildSelect(index, column) {
         var $select = $('<select>').attr({ name: 'acui_map[' + index + ']', id: 'acui_map_' + index, 'aria-label': column.header });
@@ -286,6 +383,9 @@
             } else if (column.match === 'exact') {
                 pill = 'exact';
                 label = i18n.exact;
+            } else if (column.match === 'platform' && analysis.platform) {
+                pill = 'exact';
+                label = format(i18n.platform_pill, [analysis.platform.name]);
             } else {
                 pill = 'suggested';
                 label = i18n.suggested;
@@ -556,6 +656,13 @@
         $issues.find('.acui-wizard-issues-more').text(preview.issues_count > preview.issues.length ? format(i18n.issues_more, [Number(preview.issues_count - preview.issues.length).toLocaleString()]) : '');
         $issues.find('.acui-wizard-errors-download').attr('href', preview.errors_url).toggle(preview.errors_url !== '');
 
+        $('#uploadfile_btn').prop('disabled', exampleBlocked());
+
+        if (exampleBlocked()) {
+            $wrap.find('.acui-wizard-import').text(i18n.example_import).prop('disabled', true);
+            return;
+        }
+
         $wrap.find('.acui-wizard-import').text(format(i18n.import_n, [Number(toImport).toLocaleString()])).prop('disabled', toImport === 0);
     }
 
@@ -653,6 +760,11 @@
     });
 
     $(document).on('click', '#acui_wizard_import, #uploadfile_btn', function (event) {
+        if (exampleBlocked()) {
+            event.preventDefault();
+            return;
+        }
+
         if (fileChanged || !analysis || !preview || !$('#acui_wizard_token').val()) {
             event.preventDefault();
             go(1);

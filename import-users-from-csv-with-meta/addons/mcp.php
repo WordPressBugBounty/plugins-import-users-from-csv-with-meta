@@ -3,6 +3,9 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 class ACUI_MCP_Card{
 	const DISMISS_META = 'acui_dismissed_mcp_card';
+	const SHOWN_META = 'acui_mcp_card_shown';
+
+	private $visible = null;
 
 	function __construct(){
 		add_action( 'acui_documentation_after_plugins_activated', array( $this, 'documentation' ) );
@@ -18,6 +21,32 @@ class ACUI_MCP_Card{
 
 	static function adapter_active(){
 		return class_exists( '\WP\MCP\Core\McpAdapter' );
+	}
+
+	function visible(){
+		if( $this->visible !== null )
+			return $this->visible;
+
+		$user_id = get_current_user_id();
+
+		if( self::addon_active() || get_user_meta( $user_id, self::DISMISS_META, true ) )
+			return $this->visible = false;
+
+		if( self::adapter_active() )
+			return $this->visible = true;
+
+		$shown = (int) get_user_meta( $user_id, self::SHOWN_META, true );
+
+		if( !$shown ){
+			update_user_meta( $user_id, self::SHOWN_META, time() );
+			return $this->visible = false;
+		}
+
+		if( time() - $shown < apply_filters( 'acui_mcp_card_interval', 30 * DAY_IN_SECONDS ) )
+			return $this->visible = false;
+
+		update_user_meta( $user_id, self::SHOWN_META, time() );
+		return $this->visible = true;
 	}
 
 	function dismiss(){
@@ -40,7 +69,7 @@ class ACUI_MCP_Card{
 	}
 
 	function card( $campaign, $title, $example ){
-		if( self::addon_active() || get_user_meta( get_current_user_id(), self::DISMISS_META, true ) )
+		if( !$this->visible() )
 			return;
 
 		$dismiss_url = wp_nonce_url( admin_url( 'admin-post.php?action=acui_dismiss_mcp_card' ), 'acui_dismiss_mcp_card' );
@@ -97,7 +126,7 @@ class ACUI_MCP_Card{
 	}
 
 	function sidebar(){
-		if( self::addon_active() )
+		if( !$this->visible() )
 			return;
 		?>
 		<p><span class="dashicons dashicons-format-chat" style="color:#7c3aed;" aria-hidden="true"></span> <?php printf( __( 'Using <strong>Claude, ChatGPT or Cursor</strong>? Let them check, import and export your users with the <a href="%s" target="_blank">AI Assistants (MCP) addon</a>.', 'import-users-from-csv-with-meta' ), esc_url( ACUIHelper()->premium_url( 'mcp-addon', 'homepage-sidebar-mcp' ) ) ); ?></p>

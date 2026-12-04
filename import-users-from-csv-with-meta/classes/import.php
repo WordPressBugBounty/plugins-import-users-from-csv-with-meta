@@ -360,13 +360,62 @@ class ACUI_Import{
         }
     }
 
+    static function google_sheet_csv_url( $url ){
+        $parts = wp_parse_url( $url );
+
+        if( empty( $parts['host'] ) || strtolower( $parts['host'] ) !== 'docs.google.com' || empty( $parts['path'] ) )
+            return $url;
+
+        $query = array();
+        if( !empty( $parts['query'] ) )
+            wp_parse_str( $parts['query'], $query );
+
+        $gid = '';
+        if( isset( $query['gid'] ) )
+            $gid = $query['gid'];
+        elseif( !empty( $parts['fragment'] ) && preg_match( '/(?:^|&)gid=(\d+)/', $parts['fragment'], $matches ) )
+            $gid = $matches[1];
+
+        $gid = preg_replace( '/\D/', '', (string) $gid );
+
+        if( preg_match( '#^/spreadsheets/d/e/([A-Za-z0-9_-]+)/(pubhtml|pub)$#', $parts['path'], $matches ) ){
+            if( $matches[2] === 'pub' && isset( $query['output'] ) && $query['output'] === 'csv' )
+                return $url;
+
+            return 'https://docs.google.com/spreadsheets/d/e/' . $matches[1] . '/pub?output=csv' . ( $gid !== '' ? '&gid=' . $gid : '' );
+        }
+
+        if( preg_match( '#^/spreadsheets/d/([A-Za-z0-9_-]+)(/.*)?$#', $parts['path'], $matches ) ){
+            if( isset( $matches[2] ) && strpos( $matches[2], '/export' ) === 0 && isset( $query['format'] ) && $query['format'] === 'csv' )
+                return $url;
+
+            return 'https://docs.google.com/spreadsheets/d/' . $matches[1] . '/export?format=csv' . ( $gid !== '' ? '&gid=' . $gid : '' );
+        }
+
+        return $url;
+    }
+
+    static function looks_like_html( $path ){
+        $handle = @fopen( $path, 'r' );
+
+        if( !$handle )
+            return false;
+
+        $start = strtolower( ltrim( (string) fread( $handle, 512 ), "\xEF\xBB\xBF \t\r\n" ) );
+        fclose( $handle );
+
+        return strpos( $start, '<!doctype html' ) === 0 || strpos( $start, '<html' ) === 0;
+    }
+
     function try_download_file( $path_to_file ){
         if( wp_http_validate_url( $path_to_file ) ){
+            $path_to_file = self::google_sheet_csv_url( $path_to_file );
+
             if ( ! function_exists( 'download_url' ) ) {
                 require_once ABSPATH . 'wp-admin/includes/file.php';
             }
 
-            $is_google_sheet_export_csv = ( strpos( $path_to_file, 'docs.google.com/spreadsheets' ) && strpos( $path_to_file, 'output=csv' ) ) || ( strpos( $path_to_file, 'drive.google.com' ) && strpos( $path_to_file, 'export=download' ) );
+            $is_google_sheet_export_csv = ( strpos( $path_to_file, 'docs.google.com/spreadsheets' ) && ( strpos( $path_to_file, 'output=csv' ) || strpos( $path_to_file, 'format=csv' ) ) ) || ( strpos( $path_to_file, 'drive.google.com' ) && strpos( $path_to_file, 'export=download' ) );
 
             $extension = strtolower( pathinfo( (string) wp_parse_url( $path_to_file, PHP_URL_PATH ), PATHINFO_EXTENSION ) );
 
@@ -381,8 +430,19 @@ class ACUI_Import{
 
             $path_to_file = $this->fetch_remote_csv_safely( $path_to_file );
 
+            if( is_wp_error( $path_to_file ) && $is_google_sheet_export_csv && $path_to_file->get_error_code() === 'acui_download_failed' ){
+                echo "<p>" . __( 'Google could not find the spreadsheet, or it is not shared. Check the link and, in Google Sheets, click Share and, in General access, choose "Anyone with the link". Then try again.', 'import-users-from-csv-with-meta' ) . "</p>";
+                return false;
+            }
+
             if( is_wp_error( $path_to_file ) ){
                 echo "<p>" . sprintf( __( 'Error, problems downloading the file from the URL: %s', 'import-users-from-csv-with-meta' ), $path_to_file->get_error_message() ) . "</p>";
+                return false;
+            }
+
+            if( $is_google_sheet_export_csv && self::looks_like_html( $path_to_file ) ){
+                @unlink( $path_to_file );
+                echo "<p>" . __( 'Google did not send the spreadsheet: it is probably not shared. In Google Sheets, click Share and, in General access, choose "Anyone with the link". Then try again.', 'import-users-from-csv-with-meta' ) . "</p>";
                 return false;
             }
 
@@ -1339,6 +1399,9 @@ class ACUI_Import{
 
             delete_transient( $batch_file_key );
 
+            if( (int) $results_data['created'] + (int) $results_data['updated'] > 0 )
+                ACUI_Examples::hide_after_import();
+
             wp_send_json_success( array(
                 'step' => 'done',
                 'percentage' => 100,
@@ -1379,7 +1442,7 @@ class ACUI_Import{
     }
 
     function get_recurring_import_notice( $form_data, $results ){
-        if( !isset( $form_data['acui_file_source'] ) || $form_data['acui_file_source'] !== 'path' )
+        if( !isset( $form_data['acui_file_source'] ) || !in_array( $form_data['acui_file_source'], array( 'path', 'gsheet' ), true ) )
             return '';
 
         if( ( (int) $results['created'] + (int) $results['updated'] ) === 0 )

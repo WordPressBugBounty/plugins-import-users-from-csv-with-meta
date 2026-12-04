@@ -158,6 +158,28 @@ class ACUI_Exporter{
 	<form id="acui-export-form" class="acui_exporter">
 		<table class="form-table">
 			<tbody>
+				<tr id="acui_export_purpose_wrapper" valign="top">
+					<th scope="row"><?php _e( 'What is the file for?', 'import-users-from-csv-with-meta' ); ?></th>
+					<td class="acui">
+						<fieldset class="acui-file-source">
+							<legend class="screen-reader-text"><?php _e( 'What is the file for?', 'import-users-from-csv-with-meta' ); ?></legend>
+							<label class="acui-file-source__option">
+								<input type="radio" name="acui_export_purpose" value="review" checked>
+								<span class="acui-file-source__title"><?php _e( 'Open it in Excel or another program', 'import-users-from-csv-with-meta' ); ?></span>
+								<span class="acui-file-source__hint"><?php _e( 'Review, share or send the data, with the options below', 'import-users-from-csv-with-meta' ); ?></span>
+							</label>
+							<label class="acui-file-source__option">
+								<input type="radio" name="acui_export_purpose" value="migrate">
+								<span class="acui-file-source__title"><?php _e( 'Move the users to another WordPress', 'import-users-from-csv-with-meta' ); ?></span>
+								<span class="acui-file-source__hint"><?php _e( 'With their passwords, roles, registration dates and all their fields', 'import-users-from-csv-with-meta' ); ?></span>
+							</label>
+						</fieldset>
+						<div class="acui-export-migrate-info" hidden>
+							<p><?php _e( 'All the columns are exported, with the encrypted passwords and without converting dates or serialized values, so nothing is lost. In the other site, install this plugin and import the file in Tools > Import and export users and customers: the assistant recognises it and users keep their passwords.', 'import-users-from-csv-with-meta' ); ?></p>
+							<p><strong><?php _e( 'The file contains the encrypted passwords of your users: keep it private and delete it when you have imported it.', 'import-users-from-csv-with-meta' ); ?></strong></p>
+						</div>
+					</td>
+				</tr>
 				<tr id="acui_role_wrapper" valign="top">
 					<th scope="row"><?php _e( 'Role', 'import-users-from-csv-with-meta' ); ?></th>
 					<td>
@@ -387,6 +409,20 @@ class ACUI_Exporter{
 			}
 		} );
 
+		$( 'input[name="acui_export_purpose"]' ).on( 'change', function(){
+			var migrate = $( 'input[name="acui_export_purpose"]:checked' ).val() === 'migrate';
+			$( '.acui-export-migrate-info' ).prop( 'hidden', !migrate );
+
+			if( !migrate )
+				return;
+
+			$( 'input[name="acui_columns_mode"][value="all"]' ).prop( 'checked', true ).trigger( 'change' );
+			$( '#convert_timestamp, #order_fields_alphabetically, #double_encapsulate_serialized_values, #display_arrays_as_comma_separated_list_of_values' ).prop( 'checked', false );
+			$( '#datetime_format' ).prop( 'disabled', true );
+			$( '#export_password_hashes' ).prop( 'checked', true );
+			$( '#format' ).val( 'csv' ).trigger( 'change' );
+		} );
+
 		$( '#convert_timestamp' ).on( 'click', function() {
 			if( $('#convert_timestamp').is(':checked') ){
 				$( '#datetime_format' ).prop( 'disabled', false );
@@ -500,6 +536,7 @@ class ACUI_Exporter{
         $exporter->set_double_encapsulate_serialized_values( isset( $_POST['double_encapsulate_serialized_values'] ) ? $_POST['double_encapsulate_serialized_values'] : '' );
 		$exporter->set_display_arrays_as_comma_separated_list_of_values( isset( $_POST['display_arrays_as_comma_separated_list_of_values'] ) ? $_POST['display_arrays_as_comma_separated_list_of_values'] : '' );
 		$exporter->set_export_password_hashes( isset( $_POST['export_password_hashes'] ) ? $_POST['export_password_hashes'] : true );
+		$exporter->set_for_migration( isset( $_POST['acui_export_purpose'] ) && $_POST['acui_export_purpose'] === 'migrate' );
         $exporter->set_filtered_columns( ( isset( $_POST['columns'] ) && !empty( $_POST['columns'] ) ) ? $_POST['columns'] : array() );
         $exporter->set_orderby( ( isset( $_POST['orderby'] ) && !empty( $_POST['orderby'] ) ) ? sanitize_text_field( $_POST['orderby'] ) : '' );
         $exporter->set_order( ( isset( $_POST['order'] ) && !empty( $_POST['order'] ) ) ? sanitize_text_field( $_POST['order'] ) : 'ASC' );
