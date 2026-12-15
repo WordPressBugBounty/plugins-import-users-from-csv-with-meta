@@ -685,7 +685,7 @@ class ACUI_Homepage{
 					<?php endif; ?>
 					<p><?php _e( 'Read the documentation on how <strong>passwords are managed</strong>. This plugin is <strong>case sensitive</strong>.', 'import-users-from-csv-with-meta' ); ?></p>
 					<?php do_action( 'acui_homepage_sidebar_info' ); ?>
-					<?php if( ( class_exists( 'WeDevs_Dokan' ) || function_exists( 'dokan' ) ) && !function_exists( 'acui_da_check_active' ) ): ?>
+					<?php if( ( class_exists( 'WeDevs_Dokan' ) || function_exists( 'dokan' ) ) && !defined( 'ACUI_DA_VERSION' ) && !function_exists( 'acui_da_check_active' ) ): ?>
 					<p><?php printf( __( 'Using <strong>Dokan</strong>? Import your marketplace vendors with the <a href="%s" target="_blank">Dokan addon</a>.', 'import-users-from-csv-with-meta' ), esc_url( ACUIHelper()->premium_url( 'dokan-addon', 'homepage-sidebar-dokan' ) ) ); ?></p>
 					<?php endif; ?>
 				</div>

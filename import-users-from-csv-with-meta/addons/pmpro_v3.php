@@ -67,6 +67,10 @@ class ACUI_PMPro{
     
         $keys = $this->fields;
         $columns = array();
+
+        foreach ( $keys as $key ) {
+            $$key = null;
+        }
     
         foreach ( $keys as $key ) {
             $pos = array_search( $key, $headers );

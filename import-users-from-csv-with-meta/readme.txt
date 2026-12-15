@@ -4,7 +4,7 @@ Donate link: https://codection.com/go/donate-import-users-from-csv-with-meta/
 Tags: import users, export users, csv, migrate users, bulk import
 Requires at least: 5.5
 Tested up to: 7.2
-Stable tag: 3.3.2
+Stable tag: 3.3.3
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -305,6 +305,14 @@ Thank you! A review in wordpress.org helps a lot, and you can also [buy us a cof
 8. Welcome email template
 
 == Changelog ==
+
+= 3.3.3 - 2026-12-14 =
+*   Improved: the plugin loads much less code on the pages of the site that visitors see. Until now it loaded all its files (more than 800 KB of PHP) on every request; now, outside the admin, it only loads the import and export shortcodes, the forced password change and its integrations with WooCommerce, bbPress, BuddyPress and WP User Manager. As soon as anything on the page needs the rest (another plugin, an addon, an import or an export), the plugin loads all its files, so everything works as before. The admin, AJAX, cron, REST API, WP-CLI and form submissions keep loading everything, as before
+*   New: the filters acui_load_all_files (to load every file on every request, as in previous versions) and acui_frontend_files (to change the files loaded outside the admin)
+*   Fixed: "Move the users to another WordPress" in the Export tab only exported the users of the role selected in the Role filter, which is Subscriber by default, so administrators, editors, authors and customers were left out. Now this option clears the Role, Specific users, date and rows filters, so all the users are exported (you can still add a filter afterwards)
+*   Fixed: the Dokan card in the import screen was shown even with the Dokan addon 2.0 installed
+*   Fixed: with Paid Memberships Pro active, importing a file without the membership_id column left a PHP warning (Undefined variable $membership_id) for every row
+*   Fixed: on PHP 8.1 or newer, every import left a deprecation notice about auto_detect_line_endings. Now that setting is only used for files whose lines end with a carriage return alone (the "CSV (Mac)" format of old Excel versions), which still need it to be read correctly
 
 = 3.3.2 - 2026-12-04 =
 *   Changed: on sites that already imported users with the plugin, the import screen opens in the classic mode again (choose the file and import in one click). The import assistant opens by default only on sites where nobody has imported yet. Each user can still switch between both modes, and the choice is kept

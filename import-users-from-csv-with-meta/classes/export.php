@@ -416,6 +416,9 @@ class ACUI_Exporter{
 			if( !migrate )
 				return;
 
+			$( '#role' ).val( [] ).trigger( 'change' );
+			$( '#acui_export_users' ).val( null ).trigger( 'change' );
+			$( 'input[name="from"], input[name="to"], input[name="offset_rows"], input[name="max_rows"]' ).val( '' );
 			$( 'input[name="acui_columns_mode"][value="all"]' ).prop( 'checked', true ).trigger( 'change' );
 			$( '#convert_timestamp, #order_fields_alphabetically, #double_encapsulate_serialized_values, #display_arrays_as_comma_separated_list_of_values' ).prop( 'checked', false );
 			$( '#datetime_format' ).prop( 'disabled', true );

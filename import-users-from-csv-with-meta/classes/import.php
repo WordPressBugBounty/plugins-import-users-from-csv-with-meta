@@ -1526,6 +1526,21 @@ class ACUI_Import{
         }
     }
 
+    function has_only_cr_line_endings( $file ){
+        if( !is_string( $file ) || !is_readable( $file ) )
+            return false;
+
+        $handle = @fopen( $file, 'r' );
+
+        if( !$handle )
+            return false;
+
+        $chunk = (string) fread( $handle, 65536 );
+        fclose( $handle );
+
+        return strpos( $chunk, "\r" ) !== false && strpos( $chunk, "\n" ) === false;
+    }
+
     function import_users( $file, $form_data, $_is_cron = false, $_is_frontend = false, $step = 1, $initial_row = 0, $time_per_step = -1, $total_rows = 0, $is_batch = false ){
         if( !function_exists( 'wp_delete_user' ) ) {
             require_once( ABSPATH . 'wp-admin/includes/user.php' );
@@ -1546,7 +1561,10 @@ class ACUI_Import{
 
         $settings = $this->prepare_settings( $form_data );
 
-        @ini_set( 'auto_detect_line_endings', TRUE );
+        $detect_line_endings = $this->has_only_cr_line_endings( $file );
+
+        if( $detect_line_endings )
+            @ini_set( 'auto_detect_line_endings', TRUE );
 
         ACUIHelper()->maybe_disable_wordpress_core_emails();
 
@@ -1858,7 +1876,8 @@ class ACUI_Import{
                 $this->save_batch_state( $columns, $headers, $headers_filtered, $positions, $errors, $errors_totals, $results, $users_created, $users_updated, $users_ignored, $roles_appeared, $users_deleted );
             }
 
-            @ini_set( 'auto_detect_line_endings', FALSE );
+            if( $detect_line_endings )
+                @ini_set( 'auto_detect_line_endings', FALSE );
 
             set_transient( 'acui_last_import_results', array( 'created' => $users_created, 'updated' => $users_updated, 'deleted' => $users_deleted, 'ignored' => $users_ignored ) );
 
