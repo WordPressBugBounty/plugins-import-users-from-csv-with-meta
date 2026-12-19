@@ -8,8 +8,12 @@ if( !class_exists( 'SFWD_LMS' ) ){
 class ACUI_LearnDash{
 	const DISMISS_META = 'acui_dismissed_learndash_card';
 
+	var $access_meta_fields = array();
+
 	function __construct(){
 		add_filter( 'acui_restricted_fields', array( $this, 'restricted_fields' ), 10, 1 );
+		add_filter( 'pre_acui_import_header', array( $this, 'collect_access_meta_fields' ), 10, 1 );
+		add_filter( 'acui_forbidden_meta_fields', array( $this, 'forbidden_meta_fields' ), 10, 1 );
 		add_action( 'acui_documentation_after_plugins_activated', array( $this, 'documentation' ) );
 		add_action( 'acui_homepage_start', array( $this, 'card_import' ) );
 		add_action( 'acui_export_start', array( $this, 'card_export' ) );
@@ -23,6 +27,30 @@ class ACUI_LearnDash{
 
 	function restricted_fields( $acui_restricted_fields ){
 		return array_merge( $acui_restricted_fields, array( 'lms_courses' ) );
+	}
+
+	function collect_access_meta_fields( $headers ){
+		if( current_user_can( 'promote_users' ) || !is_array( $headers ) )
+			return $headers;
+
+		foreach( $headers as $header ){
+			if( !is_string( $header ) )
+				continue;
+
+			$header = trim( $header );
+
+			if( preg_match( '/^(course_.+_access_from|learndash_group_leaders_.+|learndash_group_users_.+)$/i', $header ) )
+				$this->access_meta_fields[] = $header;
+		}
+
+		return $headers;
+	}
+
+	function forbidden_meta_fields( $fields ){
+		if( empty( $this->access_meta_fields ) || current_user_can( 'promote_users' ) )
+			return $fields;
+
+		return array_merge( (array) $fields, $this->access_meta_fields );
 	}
 
 	function dismiss(){

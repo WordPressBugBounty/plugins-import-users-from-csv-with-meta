@@ -4,7 +4,7 @@ Donate link: https://codection.com/go/donate-import-users-from-csv-with-meta/
 Tags: import users, export users, csv, migrate users, bulk import
 Requires at least: 5.5
 Tested up to: 7.2
-Stable tag: 3.3.3
+Stable tag: 3.3.4
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -305,6 +305,39 @@ Thank you! A review in wordpress.org helps a lot, and you can also [buy us a cof
 8. Welcome email template
 
 == Changelog ==
+
+= 3.3.4 - 2026-12-19 =
+*   Security: the destination of the "Move the file when the import finishes" option of the recurring import (and of the same step in WP-CLI) must now be a local .csv path. URLs, stream wrappers and any path that does not end in .csv are rejected, both when the settings are saved and right before the file is moved, so values stored by earlier versions are revalidated too. The file is only moved when it is the local file that was imported (inside the allowed folders), never when the import refused the file. If you move processed files to a folder outside the uploads directory, the destination still works as long as it is a local .csv path
+*   Security: the recurring import (WP-Cron, Action Scheduler, the REST endpoint, the "Run now" buttons and WP-CLI cron-run) now always runs as the user who configured it, or as the user selected in its settings, even when the request carries the session of another user. The previous user is restored when the step finishes
+*   Security: rows with no_role in the role column no longer get other roles from the same cell in multisite networks. If the user is not a member of the current site it is added without any role
+*   Security: serialized values that contain objects at any depth are now rejected with a warning, not only when the object is the top-level value, and they are not passed to integrations
+*   Security: the integrations that run after each row (ACF, WooCommerce, LearnDash, BuddyPress, the multisite blogs column and the rest) only run for users created in the import or users the importer is allowed to edit. The new action acui_post_import_single_user_skipped fires for the rest
+*   Security: the Meta keys tab only shows example values to users who can edit users, and never shows the values of passwords, tokens, secrets or sessions
+*   Security: the import logs (manual and recurring) no longer store the values of password, token and secret columns, they show ******** instead. The logs saved by previous versions are deleted once when updating
+*   Security: the Log tab only shows the last manual import to the user who ran it and to users who can edit users. The recurring import log is only shown to the user who configured it and to users who can edit users
+*   Security: local paths in the importer, the recurring import and the "Check path" button only accept files inside the allowed folders. Stream wrappers (phar://, ftp://, file:// and the rest) are rejected, and the messages no longer tell whether a file exists outside those folders
+*   Security: CSV files downloaded from a URL are checked against IPv4 and IPv6 internal addresses, and the connection is made to the address that was checked
+*   Security: users who can create users but not edit them can no longer change the data, the metadata or the email of their own account with an import
+*   Security: the saved defaults of the importer only change the options of deleting users not present, changing their role and assigning roles when the user has the capability for them. The default roles and the role for users not present are checked against the roles the user can assign
+*   Security: the Frontend, Columns and Mail options tabs can only be saved by users who can edit users (new filter acui_settings_capability). The frontend options check every capability before saving anything
+*   Security: the email attachment must be a file the user can edit, the test email follows the same rule, and the body of the email is escaped when the WordPress editor is disabled
+*   Security: the "Extra profile fields" are only shown and saved by users who can edit users, values that are not text are never overwritten, and the list of columns is only updated by imports of users who can edit users
+*   Security: the Tools tab only lists and deletes the CSV files the user is allowed to delete
+*   Security: in multisite, existing users of the network are only added to a site by users who can promote users, the blogs column needs manage_network_users for users that were not created in the import, and roles are checked against the roles each site allows
+*   Security: the user search of "assign posts to" and the "update" example need the list_users capability. The user search works again
+*   Security: values of comma separated lists in the export are protected against spreadsheet formulas, and metadata of passwords, tokens, secrets, sessions and two factor authentication is no longer exported (new filter acui_export_exclude_sensitive_meta_key)
+*   Security: the [export-users] shortcode needs the export capability and no longer includes password hashes by default (use export_password_hashes="yes")
+*   Security: the temporary private folder outside the uploads directory is created only when it is needed, only readable by the web server user, and so are its files
+*   Security: the forced password change is not removed when the user saves the same password, its redirection counter is kept on the server, and removing the flag of every user needs the capability of editing users
+*   Security: meta keys that look like a protected key once accents and similar characters are folded are rejected
+*   Security: #action_assign_post only changes the author of posts the importer could reassign in WordPress
+*   Security: Groups, BuddyPress and BuddyBoss groups and member types, WooCommerce Subscriptions and Memberships, Paid Memberships Pro, Paid Member Subscriptions, Ultimate Membership Pro, Customer Area, WP Private Content Plus, RightPress Memberships, WP LMS and WP Access Areas columns now need the capability of the plugin that manages them. Course and group access metadata of LearnDash and the instructor metadata of Tutor LMS need the promote_users capability
+*   Security: the BuddyPress avatar column only accepts images: attachments must be images inside the uploads folder that the user can read, and downloaded files must be images. The avatar and ACF image columns need the upload_files capability
+*   Security: the WP User Manager integration no longer removes the forced password change with a URL parameter
+*   Fixed: imported BuddyPress users no longer get every profile field set as public; the default visibility of each field is kept
+*   Fixed: errors and notices in the WP Access Areas, Groups, User Groups, WP Users Group, Allow Multiple Accounts, WP Members, WP User Manager, Customer Area and Paid Memberships Pro integrations, and in cells that contain lists
+*   Fixed: the password reset key is only created when the email uses the password reset link, so earlier links are not invalidated
+*   Fixed: the CSV file type is only forced during the requests of this plugin
 
 = 3.3.3 - 2026-12-14 =
 *   Improved: the plugin loads much less code on the pages of the site that visitors see. Until now it loaded all its files (more than 800 KB of PHP) on every request; now, outside the admin, it only loads the import and export shortcodes, the forced password change and its integrations with WooCommerce, bbPress, BuddyPress and WP User Manager. As soon as anything on the page needs the rest (another plugin, an addon, an import or an export), the plugin loads all its files, so everything works as before. The admin, AJAX, cron, REST API, WP-CLI and form submissions keep loading everything, as before

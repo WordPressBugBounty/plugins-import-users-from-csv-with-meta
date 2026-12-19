@@ -40,6 +40,9 @@ class ACUI_PaidMemberSubscriptions{
         if( !class_exists( 'PMS_Member_Subscription' ) )
             return;
 
+        if( !current_user_can( 'manage_options' ) )
+            return;
+
 		$keys = $this->get_fields();
         $columns = array();
         
@@ -55,8 +58,21 @@ class ACUI_PaidMemberSubscriptions{
             }
         }
 
-        if( !isset( $subscription_plan_id ) || empty( $subscription_plan_id ) )
+        if( !isset( $subscription_plan_id ) || empty( $subscription_plan_id ) || !is_scalar( $subscription_plan_id ) )
             return;
+
+        $subscription_plan_id = absint( $subscription_plan_id );
+
+        if( empty( $subscription_plan_id ) )
+            return;
+
+        if( !is_scalar( $status ) || !in_array( strtolower( trim( (string) $status ) ), array( 'active', 'canceled', 'expired', 'pending', 'abandoned' ), true ) )
+            $status = 'active';
+        else
+            $status = strtolower( trim( (string) $status ) );
+
+        if( !is_scalar( $start_date ) || $start_date === '' )
+            $start_date = current_time( 'mysql' );
 
         $subscription_data = array(
             'user_id'              => $user_id,
@@ -65,7 +81,7 @@ class ACUI_PaidMemberSubscriptions{
             'status'               => $status,
         );
 
-        if( isset( $expiration_date ) && !empty( $expiration_date ) )
+        if( isset( $expiration_date ) && !empty( $expiration_date ) && is_scalar( $expiration_date ) )
             $subscription_data['expiration_date'] =$expiration_date;
 
         $subscription = new PMS_Member_Subscription();

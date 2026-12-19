@@ -141,7 +141,7 @@ class ACUI_HTML{
 			$style = '';
 		}
 
-		$output = '<select' . $disabled . $readonly . ' name="' . esc_attr( $args['name'] ) . '" id="' . esc_attr( $this->sanitize_key( $args['id'] ) ) . '" class="acui-select ' . $class . '"' . $multiple . ' data-placeholder="' . $placeholder . '"'. $data_elements . ' ' . $style . '>';
+		$output = '<select' . $disabled . $readonly . ' name="' . esc_attr( $args['name'] ) . '" id="' . esc_attr( $this->sanitize_key( $args['id'] ) ) . '" class="acui-select ' . $class . '"' . $multiple . ' data-placeholder="' . esc_attr( $placeholder ) . '"'. $data_elements . ' ' . $style . '>';
 
 		if ( ! isset( $args['selected'] ) || ( is_array( $args['selected'] ) && empty( $args['selected'] ) ) || ! $args['selected'] ) {
 			$selected = "";
@@ -218,19 +218,19 @@ class ACUI_HTML{
             if( !$args['array'] )
                 $output .= ' for="' . esc_attr( $args['name'] ) . '"';
 
-            $output .= '>' . $args['label'];
+            $output .= '>' . wp_kses_post( $args['label'] );
         }
 
         if( $args['array'] )
-            $output .= '<input type="checkbox"' . $options . ' name="' . esc_attr( $args['name'] ) . '" class="' . $class . '" value="' . $args['current'] .'" ' . checked( in_array( $args['current'], $args['compare_value'] ), 1, false ) . ' />';            
+            $output .= '<input type="checkbox"' . $options . ' name="' . esc_attr( $args['name'] ) . '" class="' . $class . '" value="' . esc_attr( $args['current'] ) .'" ' . checked( in_array( $args['current'], $args['compare_value'] ), 1, false ) . ' />';            
         else
-            $output .= '<input type="checkbox"' . $options . ' name="' . esc_attr( $args['name'] ) . '" id="' . esc_attr( $args['name'] ) . '" class="' . $class . '" value="' . $args['current'] . '" ' . checked( $args['compare_value'], $args['current'], false ) . ' />';
+            $output .= '<input type="checkbox"' . $options . ' name="' . esc_attr( $args['name'] ) . '" id="' . esc_attr( $args['name'] ) . '" class="' . $class . '" value="' . esc_attr( $args['current'] ) . '" ' . checked( $args['compare_value'], $args['current'], false ) . ' />';
 
         if( !empty( $args['label'] ) )
             $output .= '</label>';
 
 		if( !empty( $args['description'] ) )
-            $output .= '<div class="description">' . $args['description'] . '</div>';
+            $output .= '<div class="description">' . wp_kses_post( $args['description'] ) . '</div>';
 
         if( $args['echo'] )
             echo $output;
@@ -299,7 +299,7 @@ class ACUI_HTML{
 			$output .= '<input type="' . esc_attr( $args['type'] ) . '" name="' . esc_attr( $args['name'] ) . '" id="' . esc_attr( $args['id'] )  . '" autocomplete="' . esc_attr( $args['autocomplete'] )  . '" value="' . esc_attr( $args['value'] ) . '" placeholder="' . esc_attr( $args['placeholder'] ) . '" class="' . $class . '" ' . $data . '' . $disabled . '' . $readonly . '' . $required;
 			
 			foreach( $args['attributes'] as $key => $value ){
-				$output .= ' ' . $key . '="' . $value . '"';
+				$output .= ' ' . $this->sanitize_key( $key ) . '="' . esc_attr( $value ) . '"';
 			}
 
 			$output .= '/>';

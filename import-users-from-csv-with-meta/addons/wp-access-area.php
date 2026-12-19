@@ -25,8 +25,17 @@ class ACUI_WP_Access_Area{
 		if( $pos === FALSE )
 			return;
 
+        if( !current_user_can( 'promote_users' ) )
+            return;
+
+        $user_object = get_userdata( $user_id );
+
+        if( !$user_object )
+            return;
+
         $wpaa_labels = WPAA_AccessArea::get_available_userlabels(); 
-        $active_labels = array_map( 'trim', explode( "#", $row[ $pos ] ) );
+        $active_labels = is_array( $row[ $pos ] ) ? $row[ $pos ] : explode( "#", (string) $row[ $pos ] );
+        $active_labels = array_map( 'trim', array_filter( $active_labels, 'is_scalar' ) );
 
         foreach( $wpaa_labels as $wpa_label ){
             if( in_array( $wpa_label->cap_title , $active_labels )){

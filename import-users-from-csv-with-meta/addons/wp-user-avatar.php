@@ -46,10 +46,17 @@ class ACUI_WPUA{
     
         if( $pos === FALSE )
             return;
+
+        if( !current_user_can( 'upload_files' ) || !is_scalar( $row[ $pos ] ) || trim( (string) $row[ $pos ] ) === '' )
+            return;
     
-        $avatar_url = $row[ $pos ];
-    
-        $avatar_id = media_sideload_image( $avatar_url, 0, 'Avatar of user ' . $user_id, 'id' );
+        $avatar_url = trim( (string) $row[ $pos ] );
+
+        $avatar_id = ACUI_Helper::sideload_image( $avatar_url, 'Avatar of user ' . $user_id );
+
+        if( is_wp_error( $avatar_id ) )
+            return;
+
         update_user_meta( $user_id, $this->meta_key, $avatar_id );
     }
 

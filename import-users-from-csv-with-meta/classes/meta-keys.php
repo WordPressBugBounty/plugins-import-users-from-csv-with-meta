@@ -113,6 +113,16 @@ class ACUI_MetaKeys_Table extends WP_List_Table {
 	}
 
 	function get_example( $meta_key ){
+		if( !current_user_can( 'edit_users' ) )
+			return '';
+
+		if( ACUIHelper()->is_sensitive_column( $meta_key ) )
+			return '********';
+
+		return esc_html( $this->get_raw_example( $meta_key ) );
+	}
+
+	function get_raw_example( $meta_key ){
 		global $wpdb;
 	    $select = $wpdb->prepare( "SELECT $wpdb->usermeta.meta_value FROM $wpdb->usermeta WHERE meta_key = %s AND meta_value IS NOT NULL AND meta_value <> '' LIMIT 1", $meta_key );
 	    $usermeta = $wpdb->get_results( $select, ARRAY_A);
@@ -122,11 +132,11 @@ class ACUI_MetaKeys_Table extends WP_List_Table {
 
 	    $usermeta = reset( $usermeta );
 
-	    return esc_html( $usermeta['meta_value'] );
+	    return $usermeta['meta_value'];
 	}
 
 	function get_type( $meta_key ){
-		$example = $this->get_example( $meta_key );
+		$example = $this->get_raw_example( $meta_key );
 		if( empty( $example ) )
 			return '';
 

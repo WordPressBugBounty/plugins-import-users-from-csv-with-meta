@@ -61,17 +61,39 @@ function acui_pmpro_documentation_after_plugins_activated(){
 function acui_pmpro_post_import_single_user( $headers, $row, $user_id ){
 	global $wpdb;
 
+	if( !current_user_can( 'pmpro_memberships_menu' ) && !current_user_can( 'manage_options' ) )
+		return;
+
 	$keys = acui_pmpro_fields();
 	$columns = array();
+
+	foreach ( $keys as $key ) {
+		$$key = null;
+	}
 
 	foreach ( $keys as $key ) {
 		$pos = array_search( $key, $headers );
 
 		if( $pos !== FALSE ){
 			$columns[ $key ] = $pos;
-			$$key = $row[ $columns[ $key ] ];
+			$$key = is_scalar( $row[ $columns[ $key ] ] ) ? trim( (string) $row[ $columns[ $key ] ] ) : null;
 		}
 	}
+
+	$membership_id = empty( $membership_id ) ? null : absint( $membership_id );
+	$membership_code_id = empty( $membership_code_id ) ? null : absint( $membership_code_id );
+	$membership_initial_payment = floatval( $membership_initial_payment );
+	$membership_billing_amount = floatval( $membership_billing_amount );
+	$membership_trial_amount = floatval( $membership_trial_amount );
+	$membership_cycle_number = intval( $membership_cycle_number );
+	$membership_billing_limit = intval( $membership_billing_limit );
+	$membership_trial_limit = intval( $membership_trial_limit );
+	$membership_cycle_period = in_array( ucfirst( strtolower( (string) $membership_cycle_period ) ), array( 'Day', 'Week', 'Month', 'Year' ), true ) ? ucfirst( strtolower( $membership_cycle_period ) ) : '';
+	$membership_status = in_array( strtolower( (string) $membership_status ), array( 'active', 'inactive', 'cancelled', 'admin_cancelled', 'admin_changed', 'changed', 'expired' ), true ) ? strtolower( $membership_status ) : '';
+	$membership_subscription_transaction_id = sanitize_text_field( (string) $membership_subscription_transaction_id );
+	$membership_payment_transaction_id = sanitize_text_field( (string) $membership_payment_transaction_id );
+	$membership_gateway = sanitize_key( (string) $membership_gateway );
+	$membership_affiliate_id = sanitize_text_field( (string) $membership_affiliate_id );
 
 	if( !empty( $membership_startdate ) )
 		$membership_startdate = date( "Y-m-d", strtotime( $membership_startdate, current_time( 'timestamp' ) ) );
@@ -85,7 +107,7 @@ function acui_pmpro_post_import_single_user( $headers, $row, $user_id ){
 		$membership_timestamp = date( "Y-m-d", strtotime( $membership_timestamp, current_time( 'timestamp' ) ) );
 	
 	if( !empty( $membership_discount_code ) && empty( $membership_code_id ) )
-		$membership_code_id = $wpdb->get_var( "SELECT id FROM $wpdb->pmpro_discount_codes WHERE `code` = '" . esc_sql( $membership_discount_code ) . "' LIMIT 1" );
+		$membership_code_id = absint( $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->pmpro_discount_codes} WHERE `code` = %s LIMIT 1", $membership_discount_code ) ) );
 
 	//change membership level
 	if( !empty( $membership_id ) )
@@ -143,5 +165,5 @@ function acui_pmpro_post_import_single_user( $headers, $row, $user_id ){
 	}
 	
 	if( !empty( $membership_code_id ) && !empty( $order ) && !empty( $order->id ) )
-		$wpdb->query( "INSERT INTO $wpdb->pmpro_discount_codes_uses (code_id, user_id, order_id, timestamp) VALUES('" . esc_sql( $membership_code_id ) . "', '" . esc_sql( $user_id ) . "', '" . intval( $order->id ) . "', now())" );
+		$wpdb->query( $wpdb->prepare( "INSERT INTO {$wpdb->pmpro_discount_codes_uses} (code_id, user_id, order_id, timestamp) VALUES( %d, %d, %d, now() )", $membership_code_id, $user_id, $order->id ) );
 }

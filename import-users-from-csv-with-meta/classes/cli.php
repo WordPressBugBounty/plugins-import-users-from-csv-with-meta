@@ -353,6 +353,7 @@ class ACUI_CLI{
 		};
 
 		add_action( 'acui_post_import_single_user', $tick, PHP_INT_MAX );
+		add_action( 'acui_post_import_single_user_skipped', $tick, PHP_INT_MAX );
 
 		ob_start( function(){ return ''; }, 8192 );
 		$result = $acui_import->import_users( $file, $form_data, false, false );
@@ -611,7 +612,7 @@ class ACUI_CLI{
 		$form_data = array(
 			'path_to_file' => $path,
 			'role' => get_option( 'acui_cron_role' ),
-			'caller_can_promote_users' => is_user_logged_in() ? current_user_can( 'promote_users' ) : $cron->get_unattended_can_promote_users(),
+			'caller_can_promote_users' => $cron->get_unattended_can_promote_users(),
 			'update_roles_existing_users' => ACUI_Cron::get_update_roles_existing_users(),
 			'update_emails_existing_users' => 'no',
 			'empty_cell_action' => 'leave',
@@ -627,8 +628,12 @@ class ACUI_CLI{
 		$log = ob_get_clean();
 
 		if( get_option( 'acui_move_file_cron' ) && is_array( $result ) && !empty( $result['done'] ) && empty( $result['aborted'] ) && is_file( $path ) ){
-			rename( $path, $cron->clean_path_url_csv( get_option( 'acui_cron_path_to_move' ) ) );
-			$cron->auto_rename();
+			$path_to_move = $cron->clean_move_path_csv( get_option( 'acui_cron_path_to_move' ) );
+			$path_to_source = $cron->clean_move_source( $acui_import, $path );
+			if( !empty( $path_to_move ) && !empty( $path_to_source ) ){
+				rename( $path_to_source, $path_to_move );
+				$cron->auto_rename();
+			}
 		}
 
 		update_option( 'acui_cron_log', $log, false );

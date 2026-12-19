@@ -221,10 +221,31 @@ class ACUI_Helper{
 
         $meta_key = strtolower( trim( (string) $meta_key, " \t\n\r\0\x0B" ) );
 
-        if( in_array( $meta_key, array_map( 'strtolower', $this->get_forbidden_meta_fields() ), true ) )
-            return true;
+        $candidates = array( $meta_key );
 
-        return (bool) preg_match( '/^' . preg_quote( strtolower( $wpdb->base_prefix ), '/' ) . '(\d+_)?(capabilities|user_level)$/', $meta_key );
+        if( preg_match( '/[^\x20-\x7E]/', $meta_key ) ){
+            $folded = $meta_key;
+
+            if( class_exists( 'Normalizer' ) ){
+                $normalized = Normalizer::normalize( $folded, Normalizer::FORM_KC );
+                if( is_string( $normalized ) )
+                    $folded = $normalized;
+            }
+
+            $folded = strtolower( remove_accents( str_replace( array( "\u{017F}", "\u{0131}", "\u{212A}" ), array( 's', 'i', 'k' ), $folded ) ) );
+            $folded = preg_replace( '/[^\x20-\x7E]/', '', $folded );
+            $candidates[] = $folded;
+        }
+
+        foreach( $candidates as $candidate ){
+            if( in_array( $candidate, array_map( 'strtolower', $this->get_forbidden_meta_fields() ), true ) )
+                return true;
+
+            if( preg_match( '/^' . preg_quote( strtolower( $wpdb->base_prefix ), '/' ) . '(\d+_)?(capabilities|user_level)$/', $candidate ) )
+                return true;
+        }
+
+        return false;
     }
 
     function is_forbidden_meta_key( $meta_key, $user_id = 0 ){
@@ -420,7 +441,7 @@ class ACUI_Helper{
 
         switch( $update_emails_existing_users ){
             case 'yes':
-                if( !current_user_can( 'edit_user', $user_id ) )
+                if( !current_user_can( 'edit_user', $user_id ) || ( $user_id == get_current_user_id() && !current_user_can( 'edit_users' ) ) )
                     break;
 
                 $user_id = wp_update_user( array( 'ID' => $user_id, 'user_email' => $email ) );
@@ -563,14 +584,64 @@ class ACUI_Helper{
         <?php
     }
 
-    function print_row_imported( $row, $data, $errors ){
+    function contains_incomplete_class( $value ){
+        if( is_object( $value ) )
+            return $value instanceof __PHP_Incomplete_Class;
+
+        if( is_array( $value ) ){
+            foreach( $value as $element ){
+                if( $this->contains_incomplete_class( $element ) )
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    static function force_ipv4_curl( $handle ){
+        if( defined( 'CURLOPT_IPRESOLVE' ) && defined( 'CURL_IPRESOLVE_V4' ) )
+            curl_setopt( $handle, CURLOPT_IPRESOLVE, CURL_IPRESOLVE_V4 );
+    }
+
+    static function sideload_image( $url, $description ){
+        if( !function_exists( 'media_sideload_image' ) ){
+            require_once ABSPATH . 'wp-admin/includes/media.php';
+            require_once ABSPATH . 'wp-admin/includes/file.php';
+            require_once ABSPATH . 'wp-admin/includes/image.php';
+        }
+
+        add_action( 'http_api_curl', array( 'ACUI_Helper', 'force_ipv4_curl' ), PHP_INT_MAX );
+        $attachment_id = media_sideload_image( $url, 0, $description, 'id' );
+        remove_action( 'http_api_curl', array( 'ACUI_Helper', 'force_ipv4_curl' ), PHP_INT_MAX );
+
+        return $attachment_id;
+    }
+
+    function is_sensitive_column( $header ){
+        $header = strtolower( (string) $header );
+
+        if( in_array( $header, array( 'user_pass', 'password', 'pass', 'pwd' ), true ) )
+            return true;
+
+        foreach( array( 'password', 'passwd', 'token', 'secret', 'session', 'api_key', 'apikey', 'totp', '2fa', 'two_factor', 'activation_key', 'googleauthenticator', 'oauth' ) as $fragment ){
+            if( strpos( $header, $fragment ) !== false )
+                return true;
+        }
+
+        return false;
+    }
+
+    function print_row_imported( $row, $data, $errors, $headers = array() ){
         $styles = "";
         
         if( !empty( ACUI_Helper::get_errors_by_row( $errors, $row, 'any' ) ) )
             $styles = "background-color:red; color:white;";
 
         echo "<tr style='$styles' ><td>" . ($row - 1) . "</td>";
-        foreach ( $data as $element ){
+        foreach ( $data as $position => $element ){
+            if( isset( $headers[ $position ] ) && $this->is_sensitive_column( $headers[ $position ] ) && $element !== '' && !is_wp_error( $element ) )
+                $element = '********';
+
             if( is_wp_error( $element ) )
                 $element = $element->get_error_message();
             elseif( is_object( $element ) ){

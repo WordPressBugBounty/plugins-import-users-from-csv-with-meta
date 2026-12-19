@@ -37,6 +37,9 @@ class ACUI_IndeedMemberShipPro{
 	
 	function import_single_user( $headers, $row, $user_id ){
 		global $wpdb;
+
+		if( !current_user_can( 'manage_options' ) )
+			return;
 	
 		$keys = $this->fields();
 		$columns = array();
@@ -50,7 +53,7 @@ class ACUI_IndeedMemberShipPro{
 			}
 		}
 	
-		if( !empty( $level ) )
+		if( !empty( $level ) && is_scalar( $level ) )
 			$level = ihc_do_complete_level_assign_from_ap( $user_id, $level );
 	}
 }

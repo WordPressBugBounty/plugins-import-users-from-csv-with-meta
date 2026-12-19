@@ -864,7 +864,7 @@ class ACUI_Homepage{
                 data: function( params ) {
                     var query = {
                         search: params.term,
-                        _wpnonce: '<?php echo wp_create_nonce( 'codection-security' ); ?>',
+                        security: '<?php echo wp_create_nonce( 'codection-security' ); ?>',
                         action: 'acui_delete_users_assign_posts_data',
                     }
 
@@ -897,11 +897,11 @@ class ACUI_Homepage{
 	function delete_users_assign_posts_data(){
         check_ajax_referer( 'codection-security', 'security' );
 	
-		if( ! current_user_can( apply_filters( 'acui_capability', 'create_users' ) ) )
-            wp_die( __( 'Only users who are allowed to create users can manage this option.', 'import-users-from-csv-with-meta' ) );
+		if( ! current_user_can( apply_filters( 'acui_capability', 'create_users' ) ) || ! current_user_can( 'list_users' ) )
+            wp_die( __( 'Only users who are allowed to create and list users can manage this option.', 'import-users-from-csv-with-meta' ) );
 
         $results = array( array( 'id' => '', 'value' => __( 'Delete posts of deleted users without assigning to any user', 'import-users-from-csv-with-meta' ) ) );
-        $search = sanitize_text_field( $_GET['search'] );
+        $search = isset( $_GET['search'] ) ? sanitize_text_field( wp_unslash( $_GET['search'] ) ) : '';
 
         if( strlen( $search ) >= 3 ){
             $blogusers = get_users( array( 'fields' => array( 'ID', 'display_name' ), 'search' => '*' . $search . '*' ) );

@@ -34,12 +34,15 @@ class ACUI_Tools{
             <?php while($old_csv_files->have_posts()) : 
                 $old_csv_files->the_post();
 
+                if( !current_user_can( 'delete_post', get_the_ID() ) )
+                    continue;
+
                 if( get_the_date() == "" )
                     $date = "undefined";
                 else
                     $date = get_the_date();
             ?>
-            <li><a href="<?php echo wp_get_attachment_url( get_the_ID() ); ?>"><?php the_title(); ?></a> <?php echo __( 'uploaded on', 'import-users-from-csv-with-meta' ) . ' ' . $date; ?> <input type="button" value="<?php _e( 'Delete', 'import-users-from-csv-with-meta' ); ?>" class="delete_attachment" attach_id="<?php the_ID(); ?>" /></li>
+            <li><a href="<?php echo esc_url( wp_get_attachment_url( get_the_ID() ) ); ?>"><?php the_title(); ?></a> <?php echo __( 'uploaded on', 'import-users-from-csv-with-meta' ) . ' ' . $date; ?> <input type="button" value="<?php _e( 'Delete', 'import-users-from-csv-with-meta' ); ?>" class="delete_attachment" attach_id="<?php the_ID(); ?>" /></li>
             <?php endwhile; ?>
             <?php wp_reset_postdata(); ?>
         </ul>
@@ -102,6 +105,9 @@ class ACUI_Tools{
 		if( $mime_type != 'text/csv' )
 			wp_die( __( 'This plugin can only delete the type of file it manages, i.e. CSV files.', 'import-users-from-csv-with-meta' ) );
 
+		if( !current_user_can( 'delete_post', $attach_id ) )
+			wp_die( esc_html__( 'You are not allowed to delete this file.', 'import-users-from-csv-with-meta' ) );
+
 		$result = wp_delete_attachment( $attach_id, true );
 	
 		if( $result === false )
@@ -128,6 +134,9 @@ class ACUI_Tools{
 			$mime_type  = (string) get_post_mime_type( get_the_ID() );
 			if( $mime_type != 'text/csv' )
 				wp_die( __('This plugin can only delete the type of file it manages, i.e. CSV files.', 'import-users-from-csv-with-meta' ) );
+
+			if( !current_user_can( 'delete_post', get_the_ID() ) )
+				continue;
 	
 			if( wp_delete_attachment( get_the_ID(), true ) === false )
 				$result = 0;

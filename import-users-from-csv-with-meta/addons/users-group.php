@@ -36,7 +36,8 @@ function acui_ug_post_import_single_user( $headers, $row, $user_id ){
 	if( $pos === FALSE )
 		return;
 
-	$user_groups = explode( ',', $row[ $pos ] );
+	$user_groups = is_array( $row[ $pos ] ) ? $row[ $pos ] : explode( ',', (string) $row[ $pos ] );
+	$user_groups = array_map( 'trim', array_filter( $user_groups, 'is_scalar' ) );
 	$user_groups = array_filter( $user_groups, function( $value ){ return $value !== ''; } );
 
 	$taxonomy = 'user-group';
@@ -47,6 +48,10 @@ function acui_ug_post_import_single_user( $headers, $row, $user_id ){
 		
 		if( $term == false ){
 		    $term = wp_insert_term( $user_group, $taxonomy);
+
+		    if( is_wp_error( $term ) )
+		        continue;
+
 		    $terms[] = $term['term_id'];
 		}else{
 			$terms[] = $term->term_id;

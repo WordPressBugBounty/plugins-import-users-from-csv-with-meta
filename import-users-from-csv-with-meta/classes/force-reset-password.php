@@ -3,6 +3,8 @@
 if ( ! defined( 'ABSPATH' ) ) exit; 
 
 class ACUI_Force_Reset_Password{
+    var $unchanged_password_user_id = 0;
+
     function __construct(){
     }
 
@@ -34,11 +36,21 @@ class ACUI_Force_Reset_Password{
 		if ( $pass1 != $pass2 || empty( $pass1 ) || empty( $pass2 ) || false !== strpos( stripslashes( $pass1 ), "\\" ) )
 			return;
 
+		$user = get_userdata( $user_id );
+
+		if( $user && wp_check_password( wp_unslash( $pass1 ), $user->user_pass, $user_id ) ){
+			$this->unchanged_password_user_id = (int) $user_id;
+			return;
+		}
+
 		delete_user_meta( $user_id, 'acui_force_reset_password' );
 	}
 
 	function profile_updated( $user_id, $old_user_data ){
 		if( !is_object( $old_user_data ) || !isset( $old_user_data->user_pass ) )
+			return;
+
+		if( $this->unchanged_password_user_id === (int) $user_id )
 			return;
 
 		$user = get_userdata( $user_id );
@@ -125,7 +137,7 @@ class ACUI_Force_Reset_Password{
 		if( $limit === 0 )
 			return false;
 
-		$count = isset( $_COOKIE['acui_force_reset_password_redirects'] ) ? absint( $_COOKIE['acui_force_reset_password_redirects'] ) : 0;
+		$count = absint( get_transient( 'acui_force_reset_password_redirects_u' . get_current_user_id() ) );
 
 		if( $count >= $limit )
 			return true;
@@ -136,29 +148,24 @@ class ACUI_Force_Reset_Password{
 	}
 
 	function reset_redirect_count() {
-		if( isset( $_COOKIE['acui_force_reset_password_redirects'] ) )
-			$this->set_redirect_count( 0, time() - 3600 );
+		delete_transient( 'acui_force_reset_password_redirects_u' . get_current_user_id() );
 	}
 
 	function set_redirect_count( $count, $expiration ) {
-		if( headers_sent() )
-			return;
-
-		setcookie( 'acui_force_reset_password_redirects', $count, $expiration, COOKIEPATH ? COOKIEPATH : '/', COOKIE_DOMAIN, is_ssl(), true );
-		$_COOKIE['acui_force_reset_password_redirects'] = $count;
+		set_transient( 'acui_force_reset_password_redirects_u' . get_current_user_id(), absint( $count ), max( 1, $expiration - time() ) );
 	}
 
 	function notice(){
 		if ( get_user_meta( get_current_user_id(), 'acui_force_reset_password', true ) ) {
-			printf( '<div class="error"><p>%s</p></div>', apply_filters( 'acui_force_reset_password_message', __( 'Please change your password', 'import-users-from-csv-with-meta' ) ) );
+			printf( '<div class="error"><p>%s</p></div>', wp_kses_post( apply_filters( 'acui_force_reset_password_message', __( 'Please change your password', 'import-users-from-csv-with-meta' ) ) ) );
 		}
 	}
 
 	function ajax_force_reset_password_delete_metas(){
 		check_ajax_referer( 'codection-security', 'security' );
 
-		if( !current_user_can( apply_filters( 'acui_capability', 'create_users' ) ) )
-			wp_die( __( 'Only users who are able to create users can remove the force reset password flag.', 'import-users-from-csv-with-meta' ) );
+		if( !current_user_can( apply_filters( 'acui_capability', 'create_users' ) ) || !current_user_can( 'edit_users' ) )
+			wp_die( __( 'Only users who are able to edit users can remove the force reset password flag.', 'import-users-from-csv-with-meta' ) );
 
 		global $wpdb;
 		$rows = $wpdb->delete( $wpdb->usermeta, array( 'meta_key' => 'acui_force_reset_password' ) );

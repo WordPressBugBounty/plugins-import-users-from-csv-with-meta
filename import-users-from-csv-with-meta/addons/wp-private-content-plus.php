@@ -47,12 +47,19 @@ class ACUI_WP_Private_Content_Plus{
         $pos_wp_private_content_plus_groups = array_search( 'wp_private_content_plus_groups', $headers );
 		if( $pos_wp_private_content_plus_groups === FALSE )
             return;
+
+        if( !current_user_can( 'manage_options' ) )
+            return;
         
-        $wp_private_content_plus_groups = explode( ',', $row[ $pos_wp_private_content_plus_groups ] );
+        $wp_private_content_plus_groups = is_array( $row[ $pos_wp_private_content_plus_groups ] ) ? $row[ $pos_wp_private_content_plus_groups ] : explode( ',', (string) $row[ $pos_wp_private_content_plus_groups ] );
         if( !is_array( $wp_private_content_plus_groups ) )
             return;
 
         foreach( $wp_private_content_plus_groups as $group ){
+            if( !is_scalar( $group ) || trim( (string) $group ) === '' )
+                continue;
+
+            $group = trim( (string) $group );
             $user_id = (int) $user_id;
             $group_object = get_page_by_path( $group, OBJECT, 'wppcp_group' );
 

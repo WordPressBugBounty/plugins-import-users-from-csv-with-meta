@@ -53,8 +53,8 @@ class ACUI_PMPro{
             <td>
                 <?php _e( "You can use the columns in the CSV in order to import data from Paid Membership Pro plugin.", 'import-users-from-csv-with-meta' ); ?>.
                 <ul style="list-style:disc outside none; margin-left:2em;">
-                    <?php foreach ( acui_pmpro_fields() as $key => $value): ?>
-                    <li><?php echo $value; ?></li>
+                    <?php foreach ( $this->fields as $key => $value): ?>
+                    <li><?php echo esc_html( $value ); ?></li>
                     <?php endforeach; ?>
                 </ul>
             </td>
@@ -64,6 +64,9 @@ class ACUI_PMPro{
 
     function import( $headers, $row, $user_id ){
         global $wpdb;
+
+        if( !current_user_can( 'pmpro_memberships_menu' ) && !current_user_can( 'manage_options' ) )
+            return;
     
         $keys = $this->fields;
         $columns = array();
@@ -77,9 +80,28 @@ class ACUI_PMPro{
     
             if( $pos !== FALSE ){
                 $columns[ $key ] = $pos;
-                $$key = $row[ $columns[ $key ] ];
+                $$key = is_scalar( $row[ $columns[ $key ] ] ) ? trim( (string) $row[ $columns[ $key ] ] ) : null;
             }
         }
+
+        if ( $membership_id !== null && $membership_id !== '' && $membership_id !== '0' ) {
+            $membership_id = absint( $membership_id );
+        }
+
+        $membership_code_id = empty( $membership_code_id ) ? null : absint( $membership_code_id );
+        $membership_initial_payment = floatval( $membership_initial_payment );
+        $membership_billing_amount = floatval( $membership_billing_amount );
+        $membership_trial_amount = floatval( $membership_trial_amount );
+        $membership_cycle_number = intval( $membership_cycle_number );
+        $membership_billing_limit = intval( $membership_billing_limit );
+        $membership_trial_limit = intval( $membership_trial_limit );
+        $membership_cycle_period = in_array( ucfirst( strtolower( (string) $membership_cycle_period ) ), array( 'Day', 'Week', 'Month', 'Year' ), true ) ? ucfirst( strtolower( $membership_cycle_period ) ) : '';
+        $membership_status = in_array( strtolower( (string) $membership_status ), array( 'active', 'inactive', 'cancelled', 'admin_cancelled', 'admin_changed', 'changed', 'expired' ), true ) ? strtolower( $membership_status ) : '';
+        $membership_order_status = in_array( strtolower( (string) $membership_order_status ), array( 'success', 'cancelled', 'refunded', 'pending', 'review', 'token', 'error' ), true ) ? strtolower( $membership_order_status ) : '';
+        $membership_subscription_transaction_id = sanitize_text_field( (string) $membership_subscription_transaction_id );
+        $membership_payment_transaction_id = sanitize_text_field( (string) $membership_payment_transaction_id );
+        $membership_gateway = sanitize_key( (string) $membership_gateway );
+        $membership_affiliate_id = sanitize_text_field( (string) $membership_affiliate_id );
 
         wp_cache_delete($user_id, 'users');
         $user = get_userdata($user_id);
@@ -110,6 +132,7 @@ class ACUI_PMPro{
                     LIMIT 1
                 ", $membership_discount_code )
             );
+            $membership_code_id = empty( $membership_code_id ) ? null : absint( $membership_code_id );
         }
 
         // Check whether the member may already have been imported.
@@ -117,17 +140,26 @@ class ACUI_PMPro{
             return;
         }
 
-        // Look up discount code.
-        if ( ! empty( $membership_discount_code ) && empty( $membership_code_id ) ) {
-            $membership_code_id = $wpdb->get_var( "SELECT id FROM $wpdb->pmpro_discount_codes WHERE `code` = '" . esc_sql( $membership_discount_code ) . "' LIMIT 1" );
+        // Look for a subscription transaction id and gateway.
+        if ( empty( $membership_subscription_transaction_id ) && $user ) {
+            $membership_subscription_transaction_id = sanitize_text_field( (string) $user->import_membership_subscription_transaction_id );
         }
 
-        // Look for a subscription transaction id and gateway.
-        $membership_subscription_transaction_id = $user->import_membership_subscription_transaction_id;
-        $membership_payment_transaction_id = $user->import_membership_payment_transaction_id;
-        $membership_order_status = $user->import_membership_order_status;
-        $membership_affiliate_id = $user->import_membership_affiliate_id;
-        $membership_gateway = $user->import_membership_gateway;
+        if ( empty( $membership_payment_transaction_id ) && $user ) {
+            $membership_payment_transaction_id = sanitize_text_field( (string) $user->import_membership_payment_transaction_id );
+        }
+
+        if ( empty( $membership_order_status ) && $user && in_array( strtolower( (string) $user->import_membership_order_status ), array( 'success', 'cancelled', 'refunded', 'pending', 'review', 'token', 'error' ), true ) ) {
+            $membership_order_status = strtolower( $user->import_membership_order_status );
+        }
+
+        if ( empty( $membership_affiliate_id ) && $user ) {
+            $membership_affiliate_id = sanitize_text_field( (string) $user->import_membership_affiliate_id );
+        }
+
+        if ( empty( $membership_gateway ) && $user ) {
+            $membership_gateway = sanitize_key( (string) $user->import_membership_gateway );
+        }
 
         if( !empty( $membership_subscription_transaction_id ) && ( $membership_status == 'active' || empty( $membership_status ) ) && !empty( $membership_enddate ) ){
             return;
@@ -226,7 +258,7 @@ class ACUI_PMPro{
 
         // Add code use if we have the membership_code_id and there is an order to attach to.
         if(!empty($membership_code_id) && !empty($order) && !empty($order->id))
-            $wpdb->query("INSERT INTO $wpdb->pmpro_discount_codes_uses (code_id, user_id, order_id, timestamp) VALUES('" . esc_sql($membership_code_id) . "', '" . esc_sql($user_id) . "', '" . intval($order->id) . "', now())");
+            $wpdb->query( $wpdb->prepare( "INSERT INTO {$wpdb->pmpro_discount_codes_uses} (code_id, user_id, order_id, timestamp) VALUES( %d, %d, %d, now() )", $membership_code_id, $user_id, $order->id ) );
 
     }
 }

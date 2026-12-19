@@ -385,7 +385,7 @@ class ACUI_Frontend{
 
 			<tr class="form-field">
 				<th scope="row"><label for=""><?php _e( 'Attribute export_password_hashes', 'import-users-from-csv-with-meta' ); ?></label></th>
-				<td><?php _e( "The user_pass column with the hashed passwords is exported by default. Use this attribute to leave it out of the file, for example", 'import-users-from-csv-with-meta' ); ?> <pre>[export-users export_password_hashes="no"]</pre>
+				<td><?php _e( "The user_pass column with the hashed passwords is not exported by default. Use this attribute to include it in the file, for example", 'import-users-from-csv-with-meta' ); ?> <pre>[export-users export_password_hashes="yes"]</pre>
 				</td>
 			</tr>
 
@@ -583,15 +583,15 @@ class ACUI_Frontend{
 	}
 
     function shortcode_export( $atts ) {
-        $atts = shortcode_atts( array( 'role' => '', 'from' => '', 'to' => '', 'format' => 'csv', 'delimiter' => '', 'order_fields_alphabetically' => '', 'double_encapsulate_serialized_values' => '', 'display_arrays_as_comma_separated_list_of_values' => '', 'export_password_hashes' => 'yes', 'columns' => '', 'orderby' => '', 'order' => '' ), $atts );
+        $atts = shortcode_atts( array( 'role' => '', 'from' => '', 'to' => '', 'format' => 'csv', 'delimiter' => '', 'order_fields_alphabetically' => '', 'double_encapsulate_serialized_values' => '', 'display_arrays_as_comma_separated_list_of_values' => '', 'export_password_hashes' => 'no', 'columns' => '', 'orderby' => '', 'order' => '' ), $atts );
 
 		if( isset( $atts['role'] ) ){
 			$atts['role[]'] = $atts['role'];
 			unset( $atts['role'] );
 		}
 
-		if( !current_user_can( apply_filters( 'acui_capability', 'create_users' ) ) )
-            return '<p>' . esc_html__( 'Only users who are allowed to create users can export them.', 'import-users-from-csv-with-meta' ) . '</p>';
+		if( !ACUI_Import::current_user_can_export() )
+            return '<p>' . esc_html__( 'Only users who are allowed to edit users can export them.', 'import-users-from-csv-with-meta' ) . '</p>';
 
 		wp_enqueue_script( 'jquery' );
 

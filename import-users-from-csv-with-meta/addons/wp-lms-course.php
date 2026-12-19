@@ -38,7 +38,10 @@ function acui_wlms_post_import_single_user( $headers, $row, $user_id ){
 	if( $pos === FALSE )
 		return;
 
-	$lms_courses = explode( '/', $row[ $pos ] );
+	if( !current_user_can( 'manage_options' ) )
+		return;
+
+	$lms_courses = is_array( $row[ $pos ] ) ? array_filter( $row[ $pos ], 'is_scalar' ) : explode( '/', (string) $row[ $pos ] );
 	$lms_courses = array_filter( $lms_courses, function( $value ){ return $value !== ''; } );
 
 	foreach ($lms_courses as $course) {

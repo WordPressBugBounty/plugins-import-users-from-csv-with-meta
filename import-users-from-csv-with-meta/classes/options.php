@@ -78,31 +78,48 @@ class ACUI_Options{
 		if( $is_frontend ){
             $form_data["send_mail_admin_frontend_address_list"] = isset( $form_data["send_mail_admin_frontend_address_list"] ) ? $form_data["send_mail_admin_frontend_address_list"] : '';
 
+            $delete_users_frontend = isset( $form_data["delete_users_frontend"] ) && $form_data["delete_users_frontend"] == "1";
+            $delete_users_assign_posts_frontend = isset( $form_data["delete-users-assign-posts-frontend"] ) ? sanitize_text_field( $form_data["delete-users-assign-posts-frontend"] ) : '';
+            $change_role_not_present_frontend = isset( $form_data["change_role_not_present_frontend"] ) && $form_data["change_role_not_present_frontend"] == "1";
+            $change_role_not_present_role_frontend = isset( $form_data["change_role_not_present_role_frontend"] ) ? sanitize_key( $form_data["change_role_not_present_role_frontend"] ) : null;
+            $role_frontend = isset( $form_data["role-frontend"] ) ? sanitize_key( $form_data["role-frontend"] ) : '';
+            $update_existing_users_frontend = isset( $form_data["update_existing_users"] ) ? sanitize_text_field( $form_data["update_existing_users"] ) : '';
+            $update_roles_existing_users_frontend = isset( $form_data["update_roles_existing_users"] ) ? sanitize_text_field( $form_data["update_roles_existing_users"] ) : 'no';
+
+            if( ( $delete_users_frontend || ( $delete_users_assign_posts_frontend !== '' && $delete_users_assign_posts_frontend !== (string) get_option( "acui_frontend_delete_users_assign_posts" ) ) ) && !current_user_can( 'delete_users' ) )
+                wp_die( esc_html__( 'You are not allowed to delete users.', 'import-users-from-csv-with-meta' ) );
+
+            if( ( $change_role_not_present_frontend || !empty( $change_role_not_present_role_frontend ) ) && !current_user_can( 'promote_users' ) )
+                wp_die( esc_html__( 'You are not allowed to assign roles.', 'import-users-from-csv-with-meta' ) );
+
+            if( ( $role_frontend !== (string) get_option( "acui_frontend_role" ) || ( $update_roles_existing_users_frontend !== 'no' && $update_roles_existing_users_frontend !== (string) get_option( "acui_frontend_update_roles_existing_users" ) ) ) && !current_user_can( 'promote_users' ) )
+                wp_die( esc_html__( 'You are not allowed to assign roles.', 'import-users-from-csv-with-meta' ) );
+
+            $editable_roles = ACUIHelper()->get_editable_roles( false );
+
+            if( $role_frontend !== '' && !array_key_exists( $role_frontend, ACUIHelper()->get_editable_roles( true ) ) )
+                wp_die( esc_html__( 'You are not allowed to assign this role.', 'import-users-from-csv-with-meta' ) );
+
+            if( !empty( $change_role_not_present_role_frontend ) && !array_key_exists( $change_role_not_present_role_frontend, $editable_roles ) )
+                wp_die( esc_html__( 'You are not allowed to assign this role.', 'import-users-from-csv-with-meta' ) );
+
             update_option( "acui_frontend_send_mail", isset( $form_data["send-mail-frontend"] ) && $form_data["send-mail-frontend"] == "1" );
             update_option( "acui_frontend_send_mail_updated", isset( $form_data["send-mail-updated-frontend"] ) && $form_data["send-mail-updated-frontend"] == "1" );
             update_option( "acui_frontend_mail_admin", isset( $form_data["send_mail_admin_frontend"] ) && $form_data["send_mail_admin_frontend"] == "1" );
             update_option( "acui_frontend_force_user_reset_password", isset( $form_data["force_user_reset_password"] ) && $form_data["force_user_reset_password"] == "1" );
             update_option( "acui_frontend_send_mail_admin_address_list", sanitize_text_field( $form_data["send_mail_admin_frontend_address_list"] ) );
-            update_option( "acui_frontend_delete_users", isset( $form_data["delete_users_frontend"] ) && $form_data["delete_users_frontend"] == "1" );
-            update_option( "acui_frontend_delete_users_assign_posts", sanitize_text_field( $form_data["delete-users-assign-posts-frontend"] ) );
-            $change_role_not_present_frontend = isset( $form_data["change_role_not_present_frontend"] ) && $form_data["change_role_not_present_frontend"] == "1";
-            if( $change_role_not_present_frontend && !current_user_can( 'promote_users' ) )
-                wp_die( __( 'You are not allowed to assign roles.', 'import-users-from-csv-with-meta' ) );
-
+            update_option( "acui_frontend_delete_users", $delete_users_frontend );
+            update_option( "acui_frontend_delete_users_assign_posts", $delete_users_assign_posts_frontend );
             update_option( "acui_frontend_change_role_not_present", $change_role_not_present_frontend );
 
-            if( isset( $form_data["change_role_not_present_role_frontend"] ) ){
-                $change_role_not_present_role_frontend = sanitize_text_field( $form_data["change_role_not_present_role_frontend"] );
-                if( !empty( $change_role_not_present_role_frontend ) && !current_user_can( 'promote_users' ) )
-                    wp_die( __( 'You are not allowed to assign roles.', 'import-users-from-csv-with-meta' ) );
-
+            if( $change_role_not_present_role_frontend !== null )
                 update_option( "acui_frontend_change_role_not_present_role", $change_role_not_present_role_frontend );
-            }
+
             update_option( "acui_frontend_activate_users_wp_members", isset( $form_data["activate-users-wp-members-frontend"] ) ? sanitize_text_field( $form_data["activate-users-wp-members-frontend"] ) : 'no_activate' );
 
-            update_option( "acui_frontend_role", sanitize_text_field( $form_data["role-frontend"] ) );
-            update_option( "acui_frontend_update_existing_users", sanitize_text_field( $form_data["update_existing_users"] ) );
-            update_option( "acui_frontend_update_roles_existing_users", sanitize_text_field( $form_data["update_roles_existing_users"] ) );
+            update_option( "acui_frontend_role", $role_frontend );
+            update_option( "acui_frontend_update_existing_users", $update_existing_users_frontend );
+            update_option( "acui_frontend_update_roles_existing_users", $update_roles_existing_users_frontend );
         }
     }
 }

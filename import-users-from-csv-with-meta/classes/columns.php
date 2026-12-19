@@ -185,6 +185,9 @@ class ACUI_Columns{
 	}
 
 	function extra_user_profile_fields( $user ) {
+		if( !current_user_can( 'edit_users' ) )
+			return;
+
 		$acui_restricted_fields = ACUIHelper()->get_restricted_fields();
 		$headers = get_option( "acui_columns" );
 	
@@ -214,7 +217,7 @@ class ACUI_Columns{
 	}
 
 	function save_extra_user_profile_fields( $user_id ){
-		if( !current_user_can( 'edit_user', $user_id ) )
+		if( !current_user_can( 'edit_user', $user_id ) || !current_user_can( 'edit_users' ) )
 			return;
 
 		$post_filtered = filter_input_array( INPUT_POST );
@@ -235,8 +238,12 @@ class ACUI_Columns{
 				$column_sanitized = str_replace(" ", "_", $column );
 
 				if( isset( $post_filtered[ $column_sanitized ] ) ){
-                    $field_value = sanitize_text_field( $post_filtered[ $column_sanitized ] );
                     $old_value = get_user_meta( $user_id, $column, true );
+
+                    if( !is_scalar( $old_value ) || !is_scalar( $post_filtered[ $column_sanitized ] ) )
+                        continue;
+
+                    $field_value = sanitize_text_field( $post_filtered[ $column_sanitized ] );
 
                     if( $old_value != $field_value )
                         $values_changed[ $column ] = $field_value;

@@ -32,6 +32,8 @@ function acui_wp_members_tab_import_before_import_button(){
 
 add_action( 'acui_tab_frontend_before_save_button', 'acui_wp_members_tab_frontend_before_save_button' );
 function acui_wp_members_tab_frontend_before_save_button(){
+	$activate_users_wp_members = get_option( 'acui_frontend_activate_users_wp_members' );
+	$activate_users_wp_members = empty( $activate_users_wp_members ) ? 'no_activate' : $activate_users_wp_members;
 	?>
 	<h2><?php _e( 'WP Members compatibility', 'import-users-from-csv-with-meta'); ?></h2>
 	<table class="form-table">

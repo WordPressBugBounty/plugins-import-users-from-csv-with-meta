@@ -38,7 +38,7 @@ function acui_mp_post_import_single_user( $headers, $row, $user_id ){
 	if( $pos === FALSE )
 		return;
 
-	$mailpoet_list_ids = explode( ',', $row[ $pos ] );
+	$mailpoet_list_ids = is_array( $row[ $pos ] ) ? array_filter( $row[ $pos ], 'is_scalar' ) : explode( ',', (string) $row[ $pos ] );
 	$mailpoet_list_ids = array_filter( $mailpoet_list_ids, function( $value ){ return $value !== ''; } );
 
 	$user = get_userdata( $user_id );

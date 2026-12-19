@@ -3,10 +3,10 @@
 Plugin Name:	Import and export users and customers
 Plugin URI:		https://www.codection.com
 Description:	Using this plugin you will be able to import and export users or customers choosing many options and interacting with lots of other plugins
-Version:		3.3.3
+Version:		3.3.4
 Author:			codection
 Author URI: 	https://codection.com
-License:     	GPL2
+License:     	GPLv2 or later
 License URI: 	https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: import-users-from-csv-with-meta
 Domain Path: /languages
@@ -14,7 +14,7 @@ Domain Path: /languages
 if ( ! defined( 'ABSPATH' ) ) 
 	exit;
 
-define( 'ACUI_VERSION', '3.3.3' );
+define( 'ACUI_VERSION', '3.3.4' );
 
 if( !defined( 'ACUI_IMPORT_BATCH_SIZE' ) )
 	define( 'ACUI_IMPORT_BATCH_SIZE', 100 );
@@ -29,11 +29,24 @@ class ImportExportUsersCustomers{
 	function on_init(){
 		include_once( ABSPATH . 'wp-admin/includes/plugin.php' );
 
+		$this->purge_unmasked_logs();
+
 		$this->loader();
 
 		load_plugin_textdomain( 'import-users-from-csv-with-meta', false, plugin_basename( dirname( __FILE__ ) ) . '/languages' );
 	}
 	
+	function purge_unmasked_logs(){
+		if( get_option( 'acui_logs_masked' ) === '1' )
+			return;
+
+		delete_option( 'acui_last_import_log' );
+		delete_option( 'acui_last_cron_import_log' );
+		delete_option( 'acui_cron_log' );
+		delete_transient( 'acui_import_log_accumulate' );
+		update_option( 'acui_logs_masked', '1', true );
+	}
+
 	function loader(){
 		global $acui_import, $acui_exporter, $acui_frontend;
 		add_action( 'admin_menu', array( $this, 'menu' ) );
@@ -346,7 +359,26 @@ class ImportExportUsersCustomers{
 		return $links;
 	}
 
+	function is_acui_request(){
+		if ( wp_doing_ajax() ){
+			$action = filter_input( INPUT_POST, 'action', FILTER_SANITIZE_SPECIAL_CHARS );
+
+			if ( empty( $action ) )
+				$action = filter_input( INPUT_GET, 'action', FILTER_SANITIZE_SPECIAL_CHARS );
+
+			return is_string( $action ) && strpos( sanitize_key( $action ), 'acui_' ) === 0;
+		}
+
+		return is_admin() && filter_input( INPUT_GET, 'page', FILTER_SANITIZE_SPECIAL_CHARS ) === 'acui';
+	}
+
 	function wp_check_filetype_and_ext( $values, $file, $filename, $mimes ) {
+		if ( !$this->is_acui_request() || !current_user_can( apply_filters( 'acui_capability', 'create_users' ) ) )
+			return apply_filters( 'acui_check_filetype_and_ext', $values, $file, $filename );
+
+		if ( !in_array( 'text/csv', is_array( $mimes ) && !empty( $mimes ) ? $mimes : get_allowed_mime_types(), true ) )
+			return apply_filters( 'acui_check_filetype_and_ext', $values, $file, $filename );
+
 		if ( extension_loaded( 'fileinfo' ) ) {
 			$finfo     = finfo_open( FILEINFO_MIME_TYPE );
 			$real_mime = finfo_file( $finfo, $file );

@@ -777,6 +777,7 @@ class ACUI_Batch_Exporter{
 		} else {
 			@file_put_contents( $this->get_file_path(), '' );
 			@chmod( $this->get_file_path(), 0664 );
+			ACUI_Private_Files::restrict_file( $this->get_file_path() );
 		}
 		return $file;
 	}
@@ -1074,7 +1075,7 @@ class ACUI_Batch_Exporter{
 			$value_array = is_serialized( $value ) ? unserialize( $value, array( 'allowed_classes' => false ) ) : $value;
 
 			if( ACUIHelper()->array_one_dimension( $value_array ) && ACUIHelper()->array_correlative_index( $value_array ) && !ACUIHelper()->array_contains_wp_error( $value_array ) ){
-				return implode( ',', $value_array );
+				return $this->clean_bad_characters_formulas( implode( ',', $value_array ), $key, $user );
 			}
 		}
 
@@ -1155,6 +1156,9 @@ class ACUI_Batch_Exporter{
 
 	  	foreach( $usermeta as $key => $value) {
 			if( in_array( $value["meta_key"], $excluded, true ) )
+				continue;
+
+			if( apply_filters( 'acui_export_exclude_sensitive_meta_key', ACUIHelper()->is_sensitive_column( $value["meta_key"] ), $value["meta_key"] ) )
 				continue;
 
             if( count( $this->get_filtered_columns() ) == 0 || in_array( $value["meta_key"], $this->get_filtered_columns() ) )

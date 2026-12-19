@@ -343,6 +343,9 @@ class ACUI_Buddypress{
 
 			switch( $this->get_field_type( $field ) ){
 				case 'datebox':
+					if( is_array( $row[ $pos ] ) )
+						break;
+
 					$date = $row[$pos];
 					switch( true ){
 						case is_numeric( $date ):
@@ -365,7 +368,7 @@ class ACUI_Buddypress{
 					break;
 				
 				case 'checkbox':
-					xprofile_set_field_data( $field, $user_id, explode( '##', $row[ $pos ] ) );
+					xprofile_set_field_data( $field, $user_id, is_array( $row[ $pos ] ) ? $row[ $pos ] : explode( '##', $row[ $pos ] ) );
 					break;
 
 				default:
@@ -373,51 +376,82 @@ class ACUI_Buddypress{
 			}	
 		}
 
-		$groups_active = $this->is_groups_active();
+		$groups_active = $this->is_groups_active() && current_user_can( 'bp_moderate' );
 		$pos_bp_group = array_search( 'bp_group', $headers );
         $pos_bp_group_id = array_search( 'bp_group_id', $headers );
 		$pos_bp_group_role = array_search( 'bp_group_role', $headers );
 
         if( $groups_active && $pos_bp_group !== FALSE ){
-			$groups = explode( ',', $row[ $pos_bp_group ] );
-			$groups_role = explode( ',', $row[ $pos_bp_group_role ] );
+			$groups = $this->get_list( $row[ $pos_bp_group ] );
+			$groups_role = ( $pos_bp_group_role !== FALSE ) ? $this->get_list( $row[ $pos_bp_group_role ] ) : array();
 
             for( $j = 0; $j < count( $groups ); $j++ ){
-				$group_id = BP_Groups_Group::group_exists( $groups[ $j ] );
+				$group_id = BP_Groups_Group::group_exists( trim( (string) $groups[ $j ] ) );
 
 				if( !empty( $group_id ) ){
-					$this->add_user_group( $user_id, $group_id, $groups_role[ $j ], $update_roles_existing_users );
+					$this->add_user_group( $user_id, $group_id, isset( $groups_role[ $j ] ) ? $groups_role[ $j ] : '', $update_roles_existing_users );
 				}
 			}
 		}
 
         if( $groups_active && $pos_bp_group_id !== FALSE ){
-			$groups_id = explode( ',', $row[ $pos_bp_group_id ] );
-			$groups_role = explode( ',', $row[ $pos_bp_group_role ] );
+			$groups_id = $this->get_list( $row[ $pos_bp_group_id ] );
+			$groups_role = ( $pos_bp_group_role !== FALSE ) ? $this->get_list( $row[ $pos_bp_group_role ] ) : array();
 
             for( $j = 0; $j < count( $groups_id ); $j++ ){
 				$group_id = intval( $groups_id[ $j ] );
 
 				if( !empty( $group_id ) ){
-					$this->add_user_group( $user_id, $group_id, $groups_role[ $j ], $update_roles_existing_users );
+					$this->add_user_group( $user_id, $group_id, isset( $groups_role[ $j ] ) ? $groups_role[ $j ] : '', $update_roles_existing_users );
 				}
 			}
 		}
 			
 		$headers_lower = array_map( 'strtolower', $headers );
 		$pos_member_type = array_search( 'bp_member_type', $headers_lower );
-		if( $pos_member_type !== FALSE ){
-			bp_set_member_type( $user_id, $row[$pos_member_type] );
+		if( $pos_member_type !== FALSE && is_scalar( $row[ $pos_member_type ] ) ){
+			$member_type = trim( (string) $row[ $pos_member_type ] );
+
+			if( $this->can_set_member_type( $user_id, $created ) && ( $member_type === '' || ( function_exists( 'bp_get_member_type_object' ) && bp_get_member_type_object( $member_type ) ) ) )
+				bp_set_member_type( $user_id, $member_type );
+		}
+	}
+
+	function get_list( $value ){
+		$list = is_array( $value ) ? $value : explode( ',', (string) $value );
+		return array_values( array_map( 'trim', array_filter( $list, 'is_scalar' ) ) );
+	}
+
+	function can_set_member_type( $user_id, $created ){
+		if( !current_user_can( 'promote_users' ) && !current_user_can( 'bp_moderate' ) )
+			return false;
+
+		if( $created )
+			return true;
+
+		return !$this->is_protected_user( $user_id );
+	}
+
+	function is_protected_user( $user_id ){
+		if( is_multisite() && is_super_admin( $user_id ) && !is_super_admin() )
+			return true;
+
+		$user = get_userdata( $user_id );
+		if( !$user )
+			return false;
+
+		if( current_user_can( 'administrator' ) )
+			return false;
+
+		$protected_roles = array_intersect( (array) apply_filters( 'acui_protected_roles', array( 'administrator' ) ), (array) $user->roles );
+		$current_roles = (array) wp_get_current_user()->roles;
+
+		foreach( $protected_roles as $protected_role ){
+			if( !in_array( $protected_role, $current_roles, true ) )
+				return true;
 		}
 
-		if( $created && $this->is_xprofile_active() ){
-			$bp_xprofile_visibility_levels = array();
-			foreach( $this->get_fields_id() as $field_id ){
-				$bp_xprofile_visibility_levels[ $field_id ] = 'public';
-			}
-
-			bp_update_user_meta( $user_id, 'bp_xprofile_visibility_levels', $bp_xprofile_visibility_levels );
-		}
+		return false;
 	}
 
     function add_user_group( $user_id, $group_id, $group_role, $update_roles_existing_users ){
@@ -463,24 +497,26 @@ class ACUI_Buddypress{
 		if( $pos === FALSE )
 			return;
 
-		$this->import_avatar_raw( $user_id, $row[ $pos ] );
+		if ( ! is_scalar( $row[ $pos ] ) )
+			return;
+
+		$this->import_avatar_raw( $user_id, trim( (string) $row[ $pos ] ) );
 	}
 
-	function is_safe_avatar_url( $url ){
-		if ( wp_http_validate_url( $url ) === false )
-			return false;
-
-		$host = wp_parse_url( $url, PHP_URL_HOST );
-
-		if ( empty( $host ) )
-			return false;
-
-		$ip = filter_var( $host, FILTER_VALIDATE_IP ) ? $host : gethostbyname( $host );
-
+	function is_public_ip( $ip ){
 		if ( ! filter_var( $ip, FILTER_VALIDATE_IP ) )
 			return false;
 
+		if ( $this->ip_in_range( $ip, '::ffff:0:0/96' ) ) {
+			$ipv4 = inet_ntop( substr( inet_pton( $ip ), 12 ) );
+			return $ipv4 !== false && $this->is_public_ip( $ipv4 );
+		}
+
+		if ( ! filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE ) )
+			return false;
+
 		$blocked_ranges = array(
+			'0.0.0.0/8',
 			'127.0.0.0/8',
 			'10.0.0.0/8',
 			'172.16.0.0/12',
@@ -488,6 +524,7 @@ class ACUI_Buddypress{
 			'169.254.0.0/16',
 			'100.64.0.0/10',
 			'198.18.0.0/15',
+			'::/128',
 			'::1/128',
 			'fc00::/7',
 			'fe80::/10',
@@ -501,12 +538,73 @@ class ACUI_Buddypress{
 		return true;
 	}
 
-	function fetch_avatar_url_safely( $url, $max_redirects = 3 ){
-		for( $i = 0; $i <= $max_redirects; $i++ ){
-			if ( ! $this->is_safe_avatar_url( $url ) )
+	function is_safe_avatar_url( $url ){
+		if ( wp_http_validate_url( $url ) === false )
+			return false;
+
+		$host = wp_parse_url( $url, PHP_URL_HOST );
+
+		if ( empty( $host ) )
+			return false;
+
+		$host = trim( $host, '[]' );
+
+		if ( filter_var( $host, FILTER_VALIDATE_IP ) ) {
+			if ( ! $this->is_public_ip( $host ) )
 				return false;
 
+			return array( 'ipv6' => (bool) filter_var( $host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6 ) );
+		}
+
+		if ( ! function_exists( 'dns_get_record' ) )
+			return false;
+
+		$records = @dns_get_record( $host, DNS_A | DNS_AAAA );
+
+		if ( empty( $records ) || ! is_array( $records ) )
+			return false;
+
+		$has_ipv4 = false;
+		$has_ipv6 = false;
+
+		foreach ( $records as $record ) {
+			if ( isset( $record['ip'] ) ) {
+				if ( ! $this->is_public_ip( $record['ip'] ) )
+					return false;
+
+				$has_ipv4 = true;
+			} elseif ( isset( $record['ipv6'] ) ) {
+				if ( ! $this->is_public_ip( $record['ipv6'] ) )
+					return false;
+
+				$has_ipv6 = true;
+			}
+		}
+
+		if ( ! $has_ipv4 && ! $has_ipv6 )
+			return false;
+
+		return array( 'ipv6' => $has_ipv6 );
+	}
+
+	function force_ipv4_curl( $handle ){
+		if ( defined( 'CURLOPT_IPRESOLVE' ) && defined( 'CURL_IPRESOLVE_V4' ) )
+			curl_setopt( $handle, CURLOPT_IPRESOLVE, CURL_IPRESOLVE_V4 );
+	}
+
+	function fetch_avatar_url_safely( $url, $max_redirects = 3 ){
+		for( $i = 0; $i <= $max_redirects; $i++ ){
+			$check = $this->is_safe_avatar_url( $url );
+
+			if ( ! $check )
+				return false;
+
+			if ( empty( $check['ipv6'] ) )
+				add_action( 'http_api_curl', array( $this, 'force_ipv4_curl' ), 10, 1 );
+
 			$response = wp_safe_remote_get( $url, array( 'redirection' => 0 ) );
+
+			remove_action( 'http_api_curl', array( $this, 'force_ipv4_curl' ), 10 );
 
 			if ( is_wp_error( $response ) )
 				return false;
@@ -575,19 +673,26 @@ class ACUI_Buddypress{
 
 		$original_file = $avatar_folder_dir . '/import-export-users-customers-bp-avatar-' . $user_id . '.png';
 
-		if ( (string)(int)$source == $source ) {
-			$data = file_get_contents( get_attached_file( $source ) );
+		if ( $source !== '' && ctype_digit( $source ) ) {
+			$data = $this->read_attachment_image( (int) $source );
 		} elseif ( preg_match( '#^https?://#i', $source ) ) {
 			$data = $this->fetch_avatar_url_safely( $source );
 		} else {
 			return false;
 		}
 
-		if ( empty( $data ) ) {
+		if ( empty( $data ) || ! $this->is_image_data( $data ) ) {
 			return false;
 		}
 
 		if ( file_put_contents( $original_file, $data ) ) {
+			$image_size = @getimagesize( $original_file );
+
+			if ( empty( $image_size ) || ! in_array( $image_size['mime'], $this->allowed_image_mimes(), true ) ) {
+				wp_delete_file( $original_file );
+				return false;
+			}
+
 			$avatar_to_crop = str_replace( bp_core_avatar_upload_path(), '', $original_file );
 
 			$crop_args = array(
@@ -597,10 +702,47 @@ class ACUI_Buddypress{
 				'crop_y'        => 0,
 			);
 
-			return bp_core_avatar_handle_crop( $crop_args );
+			$cropped = bp_core_avatar_handle_crop( $crop_args );
+
+			if ( ! $cropped && file_exists( $original_file ) )
+				wp_delete_file( $original_file );
+
+			return $cropped;
 		} else {
 			return false;
 		}
+	}
+
+	function allowed_image_mimes(){
+		return array( 'image/jpeg', 'image/png', 'image/gif', 'image/webp' );
+	}
+
+	function is_image_data( $data ){
+		if ( ! is_string( $data ) || ! function_exists( 'getimagesizefromstring' ) )
+			return false;
+
+		$image_size = @getimagesizefromstring( $data );
+
+		return ! empty( $image_size ) && in_array( $image_size['mime'], $this->allowed_image_mimes(), true );
+	}
+
+	function read_attachment_image( $attachment_id ){
+		if ( empty( $attachment_id ) || ! wp_attachment_is_image( $attachment_id ) || ! current_user_can( 'read_post', $attachment_id ) )
+			return false;
+
+		$file = get_attached_file( $attachment_id );
+
+		if ( empty( $file ) )
+			return false;
+
+		$real_file = realpath( $file );
+		$upload_dir = wp_get_upload_dir();
+		$base_dir = realpath( $upload_dir['basedir'] );
+
+		if ( $real_file === false || $base_dir === false || strpos( $real_file, trailingslashit( $base_dir ) ) !== 0 || ! is_file( $real_file ) )
+			return false;
+
+		return file_get_contents( $real_file );
 	}
 }
 

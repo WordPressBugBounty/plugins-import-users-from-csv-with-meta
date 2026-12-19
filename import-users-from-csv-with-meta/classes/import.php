@@ -9,10 +9,21 @@ class ACUI_Import{
         return current_user_can( apply_filters( 'acui_export_capability', 'edit_users' ) );
     }
 
+    static function current_user_can_manage_settings(){
+        return current_user_can( apply_filters( 'acui_settings_capability', 'edit_users' ) );
+    }
+
     function hooks(){
         add_action( 'wp_ajax_acui_import_users_batch', array( $this, 'ajax_import_users_batch' ) );
         add_action( 'acui_post_import_single_user', array( $this, 'mark_user_as_imported' ), 10, 11 );
         add_action( 'wp_ajax_acui_check_local_path', array( $this, 'ajax_check_local_path' ) );
+    }
+
+    function can_write_existing_user( $user_id ){
+        if( !current_user_can( 'edit_user', $user_id ) )
+            return false;
+
+        return $user_id != get_current_user_id() || current_user_can( 'edit_users' );
     }
 
     function mark_user_as_imported( $headers, $data, $user_id, $role, $positions, $form_data, $is_frontend, $is_cron, $password_changed, $created ){
@@ -58,13 +69,25 @@ class ACUI_Import{
         }
 
         if( isset( $_POST ) && !empty( $_POST ) ):
-            if ( !wp_verify_nonce( $_POST['security'], 'codection-security' ) ) {
+            if ( !isset( $_POST['security'] ) || !wp_verify_nonce( $_POST['security'], 'codection-security' ) ) {
                 wp_die( __( 'Nonce check failed', 'import-users-from-csv-with-meta' ) ); 
             }
     
             switch ( $tab ){
                   case 'homepage':
-                    ACUISettings()->save_multiple( 'import_backend', $_POST );
+                    $settings_data = $_POST;
+                    $restricted_settings = array();
+
+                    if( !current_user_can( 'delete_users' ) )
+                        $restricted_settings = array_merge( $restricted_settings, array( 'delete_users_not_present', 'delete_users_assign_posts' ) );
+
+                    if( !current_user_can( 'promote_users' ) )
+                        $restricted_settings = array_merge( $restricted_settings, array( 'role', 'update_roles_existing_users', 'change_role_not_present', 'change_role_not_present_role' ) );
+
+                    foreach( $restricted_settings as $restricted_setting )
+                        $settings_data[ $restricted_setting ] = ACUISettings()->get( $restricted_setting, 'import_backend' );
+
+                    ACUISettings()->save_multiple( 'import_backend', $settings_data );
 
                     if( isset( $_POST['uploadfile'] ) && !empty( $_POST['uploadfile'] ) ){
                         $this->fileupload_process( $_POST, false );
@@ -73,14 +96,23 @@ class ACUI_Import{
                   break;
     
                   case 'frontend':
+                      if( !self::current_user_can_manage_settings() )
+                          wp_die( esc_html__( 'You are not allowed to change these settings.', 'import-users-from-csv-with-meta' ) );
+
                       do_action( 'acui_frontend_save_settings', $_POST );
                   break;
     
                 case 'columns':
+                    if( !self::current_user_can_manage_settings() )
+                        wp_die( esc_html__( 'You are not allowed to change these settings.', 'import-users-from-csv-with-meta' ) );
+
                     do_action( 'acui_columns_save_settings', $_POST );
                   break;
     
                 case 'mail-options':
+                    if( !self::current_user_can_manage_settings() )
+                        wp_die( esc_html__( 'You are not allowed to change these settings.', 'import-users-from-csv-with-meta' ) );
+
                     do_action( 'acui_mail_options_save_settings', $_POST );
                   break;
     
@@ -436,7 +468,8 @@ class ACUI_Import{
             }
 
             if( is_wp_error( $path_to_file ) ){
-                echo "<p>" . sprintf( __( 'Error, problems downloading the file from the URL: %s', 'import-users-from-csv-with-meta' ), $path_to_file->get_error_message() ) . "</p>";
+                /* translators: %s: error message */
+                echo "<p>" . esc_html( sprintf( __( 'Error, problems downloading the file from the URL: %s', 'import-users-from-csv-with-meta' ), $path_to_file->get_error_message() ) ) . "</p>";
                 return false;
             }
 
@@ -465,12 +498,58 @@ class ACUI_Import{
         if( empty( $host ) )
             return false;
 
-        $ip = filter_var( $host, FILTER_VALIDATE_IP ) ? $host : gethostbyname( $host );
+        return !empty( $this->get_safe_remote_ips( $host ) );
+    }
 
+    function get_safe_remote_ips( $host ){
+        $host = trim( $host, '[]' );
+
+        if( filter_var( $host, FILTER_VALIDATE_IP ) )
+            $ips = array( $host );
+        else{
+            $ips = array();
+            $records = function_exists( 'dns_get_record' ) ? @dns_get_record( $host, DNS_A | DNS_AAAA ) : false;
+
+            if( is_array( $records ) ){
+                foreach( $records as $record ){
+                    if( !empty( $record['ip'] ) )
+                        $ips[] = $record['ip'];
+                    elseif( !empty( $record['ipv6'] ) )
+                        $ips[] = $record['ipv6'];
+                }
+            }
+
+            $ipv4 = gethostbyname( $host );
+            if( filter_var( $ipv4, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 ) )
+                $ips[] = $ipv4;
+
+            $ips = array_values( array_unique( $ips ) );
+        }
+
+        if( empty( $ips ) )
+            return array();
+
+        foreach( $ips as $ip ){
+            if( !$this->is_public_ip( $ip ) )
+                return array();
+        }
+
+        return $ips;
+    }
+
+    function is_public_ip( $ip ){
         if( !filter_var( $ip, FILTER_VALIDATE_IP ) )
             return false;
 
         $blocked_ranges = array(
+            '0.0.0.0/8',
+            '224.0.0.0/4',
+            '240.0.0.0/4',
+            '192.0.0.0/24',
+            '::/128',
+            '::ffff:0:0/96',
+            '64:ff9b::/96',
+            '2001:db8::/32',
             '127.0.0.0/8',
             '10.0.0.0/8',
             '172.16.0.0/12',
@@ -481,6 +560,7 @@ class ACUI_Import{
             '::1/128',
             'fc00::/7',
             'fe80::/10',
+            'ff00::/8',
         );
 
         foreach( $blocked_ranges as $range ){
@@ -525,12 +605,31 @@ class ACUI_Import{
 
             $tmpfname = wp_tempnam( $url );
 
+            $host = trim( (string) wp_parse_url( $url, PHP_URL_HOST ), '[]' );
+            $port = wp_parse_url( $url, PHP_URL_PORT );
+            if( empty( $port ) )
+                $port = ( strtolower( (string) wp_parse_url( $url, PHP_URL_SCHEME ) ) === 'https' ) ? 443 : 80;
+            $ips = $this->get_safe_remote_ips( $host );
+
+            $pin = function( $handle ) use ( $host, $port, $ips ){
+                if( defined( 'CURLOPT_RESOLVE' ) && !filter_var( $host, FILTER_VALIDATE_IP ) ){
+                    $entries = array();
+                    foreach( $ips as $ip )
+                        $entries[] = $host . ':' . $port . ':' . ( strpos( $ip, ':' ) !== false ? '[' . $ip . ']' : $ip );
+                    curl_setopt( $handle, CURLOPT_RESOLVE, $entries );
+                }
+            };
+
+            add_action( 'http_api_curl', $pin, PHP_INT_MAX );
+
             $response = wp_safe_remote_get( $url, array(
                 'timeout'     => 300,
                 'redirection' => 0,
                 'stream'      => true,
                 'filename'    => $tmpfname,
             ) );
+
+            remove_action( 'http_api_curl', $pin, PHP_INT_MAX );
 
             if( is_wp_error( $response ) ){
                 @unlink( $tmpfname );
@@ -562,24 +661,50 @@ class ACUI_Import{
         return new WP_Error( 'acui_too_many_redirects', __( 'Too many redirects while trying to download the file.', 'import-users-from-csv-with-meta' ) );
     }
 
+    function has_stream_scheme( $path_to_file ){
+        return strpos( (string) $path_to_file, '://' ) !== false || strpos( (string) $path_to_file, "\0" ) !== false || preg_match( '#^[a-z][a-z0-9+.-]*:(?![\\\\/])#i', (string) $path_to_file );
+    }
+
     function manage_file_upload( $path_to_file ){
-        $path_to_file = wp_normalize_path( $path_to_file );
         $is_url = ( wp_http_validate_url( $path_to_file ) !== false );
+
+        if( !$is_url && $this->has_stream_scheme( $path_to_file ) ){
+            echo "<p>" . esc_html__( 'Error, only http and https URLs or local paths are allowed', 'import-users-from-csv-with-meta' ) . "</p>";
+            /* translators: %s: URL of the import page */
+            echo wp_kses_post( sprintf( __( 'Reload or try <a href="%s">a new import here</a>', 'import-users-from-csv-with-meta' ), esc_url( get_admin_url( null, 'tools.php?page=acui&tab=homepage' ) ) ) );
+            return false;
+        }
+
+        if( !$is_url )
+            $path_to_file = wp_normalize_path( $path_to_file );
+
         $path_to_file = $this->try_download_file( $path_to_file );
 
+        if( $path_to_file !== false && !$is_url && !$this->is_allowed_local_csv( $path_to_file ) ){
+            /* translators: %s: list of allowed file extensions */
+            echo "<p>" . esc_html( sprintf( __( 'Error, the local path must point to an existing file (%s) located inside the WordPress uploads directory', 'import-users-from-csv-with-meta' ), implode( ', ', array_unique( array_map( 'strtolower', (array) apply_filters( 'acui_allowed_upload_extensions', array( 'csv' ) ) ) ) ) ) ) . "</p>";
+            /* translators: %s: URL of the import page */
+            echo wp_kses_post( sprintf( __( 'Reload or try <a href="%s">a new import here</a>', 'import-users-from-csv-with-meta' ), esc_url( get_admin_url( null, 'tools.php?page=acui&tab=homepage' ) ) ) );
+            return false;
+        }
+
         if( validate_file( $path_to_file ) !== 0 ){
-            echo "<p>" . sprintf( __( 'Error, path to file is not well written: %s', 'import-users-from-csv-with-meta' ), $path_to_file ) . "</p>";
-            echo sprintf( __( 'Reload or try <a href="%s">a new import here</a>', 'import-users-from-csv-with-meta' ), get_admin_url( null, 'tools.php?page=acui&tab=homepage' ) );
+            /* translators: %s: path to the file */
+            echo "<p>" . esc_html( sprintf( __( 'Error, path to file is not well written: %s', 'import-users-from-csv-with-meta' ), $path_to_file ) ) . "</p>";
+            /* translators: %s: URL of the import page */
+            echo wp_kses_post( sprintf( __( 'Reload or try <a href="%s">a new import here</a>', 'import-users-from-csv-with-meta' ), esc_url( get_admin_url( null, 'tools.php?page=acui&tab=homepage' ) ) ) );
             return false;
         }
         elseif( empty( $path_to_file ) || !file_exists ( $path_to_file ) ){
-            echo "<p>" . __( 'Error, the file cannot be found', 'import-users-from-csv-with-meta' ) . ": $path_to_file</p>";
-            echo sprintf( __( 'Reload or try <a href="%s">a new import here</a>', 'import-users-from-csv-with-meta' ), get_admin_url( null, 'tools.php?page=acui&tab=homepage' ) );
+            echo "<p>" . esc_html__( 'Error, the file cannot be found', 'import-users-from-csv-with-meta' ) . ": " . esc_html( (string) $path_to_file ) . "</p>";
+            /* translators: %s: URL of the import page */
+            echo wp_kses_post( sprintf( __( 'Reload or try <a href="%s">a new import here</a>', 'import-users-from-csv-with-meta' ), esc_url( get_admin_url( null, 'tools.php?page=acui&tab=homepage' ) ) ) );
             return false;
         }
         elseif( !$is_url && !$this->is_allowed_local_csv( $path_to_file ) ){
             echo "<p>" . sprintf( __( 'Error, the local path must point to a file (%s) located inside the WordPress uploads directory', 'import-users-from-csv-with-meta' ), implode( ', ', array_unique( array_map( 'strtolower', (array) apply_filters( 'acui_allowed_upload_extensions', array( 'csv' ) ) ) ) ) ) . "</p>";
-            echo sprintf( __( 'Reload or try <a href="%s">a new import here</a>', 'import-users-from-csv-with-meta' ), get_admin_url( null, 'tools.php?page=acui&tab=homepage' ) );
+            /* translators: %s: URL of the import page */
+            echo wp_kses_post( sprintf( __( 'Reload or try <a href="%s">a new import here</a>', 'import-users-from-csv-with-meta' ), esc_url( get_admin_url( null, 'tools.php?page=acui&tab=homepage' ) ) ) );
             return false;
         }
 
@@ -632,16 +757,17 @@ class ACUI_Import{
         if( wp_http_validate_url( $path_to_file ) !== false )
             return array( 'status' => 'url', 'message' => __( 'This is a URL. It will be downloaded at import time and is not restricted to the uploads folder.', 'import-users-from-csv-with-meta' ) );
 
+        if( $this->has_stream_scheme( $path_to_file ) )
+            return array( 'status' => 'invalid', 'message' => __( 'Only http and https URLs or local paths are allowed.', 'import-users-from-csv-with-meta' ) );
+
         if( !$this->is_allowed_local_extension( $path_to_file ) )
             return array( 'status' => 'invalid', 'message' => sprintf( __( 'The path must point to a file with one of these extensions: %s.', 'import-users-from-csv-with-meta' ), implode( ', ', array_unique( array_map( 'strtolower', (array) apply_filters( 'acui_allowed_upload_extensions', array( 'csv' ) ) ) ) ) ) );
-
-        if( !file_exists( $path_to_file ) )
-            return array( 'status' => 'invalid', 'message' => __( 'The file cannot be found at that path on the server.', 'import-users-from-csv-with-meta' ) );
 
         if( !$this->is_allowed_local_csv( $path_to_file ) ){
             $upload_dir = wp_upload_dir();
             $allowed_base_dirs = apply_filters( 'acui_allowed_local_csv_base_dirs', array( $upload_dir['basedir'] ), $path_to_file );
-            return array( 'status' => 'invalid', 'message' => sprintf( __( 'The file exists but is located outside the allowed folder(s) (%s), so the import will refuse it.', 'import-users-from-csv-with-meta' ), implode( ', ', (array) $allowed_base_dirs ) ) );
+            /* translators: %s: list of allowed folders */
+            return array( 'status' => 'invalid', 'message' => sprintf( __( 'There is no file at that path inside the allowed folder(s) (%s), so the import will refuse it.', 'import-users-from-csv-with-meta' ), implode( ', ', (array) $allowed_base_dirs ) ) );
         }
 
         return array( 'status' => 'valid', 'message' => __( 'This path is valid and allowed.', 'import-users-from-csv-with-meta' ) );
@@ -718,11 +844,13 @@ class ACUI_Import{
             $i++;
         }
 
-        $old_columns = get_option( "acui_columns" );
-        if( get_option( "acui_columns_keep_existing" ) && is_array( $old_columns ) )
-            update_option( "acui_columns", array_values( array_unique( array_merge( $old_columns, $headers_filtered ) ) ) );
-        else
-            update_option( "acui_columns", $headers_filtered );
+        if( current_user_can( 'edit_users' ) ){
+            $old_columns = get_option( "acui_columns" );
+            if( get_option( "acui_columns_keep_existing" ) && is_array( $old_columns ) )
+                update_option( "acui_columns", array_values( array_unique( array_merge( $old_columns, $headers_filtered ) ) ) );
+            else
+                update_option( "acui_columns", $headers_filtered );
+        }
 
         ACUIHelper()->print_table_header_footer( $headers );
 
@@ -786,7 +914,10 @@ class ACUI_Import{
             $role = $roles_cells;
         }
 
-        $no_role = ( $role == 'no_role' ) || in_array( 'no_role', $role );
+        $no_role = ( $role == 'no_role' ) || in_array( 'no_role', (array) $role );
+
+        if( $no_role )
+            $role = 'no_role';
 
         if( !$no_role && $role_position !== false ){
             $checked_roles = ACUIHelper()->check_roles( $role );
@@ -1042,7 +1173,16 @@ class ACUI_Import{
 
         // Multisite add user to current blog
         if( is_multisite() && !( $protected_user && is_user_member_of_blog( $user_id, get_current_blog_id() ) ) ){
-            if( $created || $settings['update_roles_existing_users'] != 'no' ){
+            $multisite_can_promote_users = ( $settings['caller_can_promote_users'] !== null ) ? (bool) $settings['caller_can_promote_users'] : current_user_can( 'promote_users' );
+
+            if( !$created && !is_user_member_of_blog( $user_id, get_current_blog_id() ) && !$multisite_can_promote_users ){
+                $errors[] = ACUIHelper()->new_error( $row, __( 'You are not allowed to add existing users of the network to this site, the user was not added.', 'import-users-from-csv-with-meta' ), 'warning' );
+            }
+            elseif( $no_role ){
+                if( !is_user_member_of_blog( $user_id, get_current_blog_id() ) )
+                    add_user_to_blog( get_current_blog_id(), $user_id, '' );
+            }
+            elseif( $created || $settings['update_roles_existing_users'] != 'no' ){
                 if( empty( $role ) ){
                     if( !$created && $settings['update_roles_existing_users'] == 'yes_no_override' && is_user_member_of_blog( $user_id, get_current_blog_id() ) )
                         $role = array();
@@ -1079,11 +1219,11 @@ class ACUI_Import{
                         if( !$created && $user_id == get_current_user_id() )
                             continue;
 
-                        if( !$created && !current_user_can( 'edit_user', $user_id ) )
+                        if( !$created && !$this->can_write_existing_user( $user_id ) )
                             continue;
 
                         global $wpdb;
-                        $wpdb->update( $wpdb->users, array( 'user_pass' => wp_slash( $data[ $i ] ) ), array( 'ID' => $user_id ) );
+                        $wpdb->update( $wpdb->users, array( 'user_pass' => (string) $data[ $i ] ), array( 'ID' => $user_id ) );
                         wp_cache_delete( $user_id, 'users' );
                         continue;
                     }
@@ -1091,7 +1231,7 @@ class ACUI_Import{
                         if( $data[ $i ] === '' && $settings['empty_cell_action'] == "leave" ){
                             continue;
                         }
-                        elseif( !$created && !current_user_can( 'edit_user', $user_id ) ){
+                        elseif( !$created && !$this->can_write_existing_user( $user_id ) ){
                             continue;
                         }
                         else{
@@ -1106,7 +1246,7 @@ class ACUI_Import{
                         continue;
                     }
                     else{
-                        if( !$created && !current_user_can( 'edit_user', $user_id ) ){
+                        if( !$created && !$this->can_write_existing_user( $user_id ) ){
                             continue;
                         }
 
@@ -1117,7 +1257,7 @@ class ACUI_Import{
                                 continue;
                         }
                         else{
-                            if( is_object( $data[ $i ] ) && get_class( $data[ $i ] ) === '__PHP_Incomplete_Class' )
+                            if( ACUIHelper()->contains_incomplete_class( $data[ $i ] ) )
                                 $errors[] = ACUIHelper()->new_error( $row, __( 'Invalid value __PHP_Incomplete_Class', 'import-users-from-csv-with-meta' ), 'warning' );
                             else
                                 update_user_meta( $user_id, $headers[ $i ], $data[ $i ] );
@@ -1130,9 +1270,21 @@ class ACUI_Import{
             endfor;
         }
 
-        ACUIHelper()->print_row_imported( $row, $data, $errors );
+        ACUIHelper()->print_row_imported( $row, $data, $errors, $headers );
 
-        do_action( 'acui_post_import_single_user', $headers, $data, $user_id, $role, $positions, $form_data, $is_frontend, $is_cron, $password_changed, $created, $row );
+        if( $created || $this->can_write_existing_user( $user_id ) ){
+            $hook_data = $data;
+
+            foreach( $hook_data as $position => $value ){
+                if( ACUIHelper()->contains_incomplete_class( $value ) )
+                    $hook_data[ $position ] = '';
+            }
+
+            do_action( 'acui_post_import_single_user', $headers, $hook_data, $user_id, $role, $positions, $form_data, $is_frontend, $is_cron, $password_changed, $created, $row );
+        }
+        else{
+            do_action( 'acui_post_import_single_user_skipped', $headers, $user_id, $row );
+        }
 
         $mail_for_this_user = false;
         if( $is_cron ){
@@ -1177,8 +1329,10 @@ class ACUI_Import{
         $role_default = isset( $form_data["role"] ) ? $form_data["role"] : array( '' );
         if( !is_array( $role_default ) )
             $role_default = array( $role_default );
-        array_walk( $role_default, 'sanitize_text_field' );
-        $role_default = array_values( array_filter( $role_default ) );
+        $role_default = array_values( array_filter( array_map( 'sanitize_key', array_filter( $role_default, 'is_scalar' ) ) ) );
+
+        if( in_array( 'no_role', $role_default, true ) )
+            $role_default = array( 'no_role' );
 
         if( isset( $form_data['acui_role_mode'] ) && $form_data['acui_role_mode'] === 'default' )
             $role_default = array( get_option( 'default_role', 'subscriber' ) );
@@ -1312,10 +1466,10 @@ class ACUI_Import{
             fclose( $handle );
             // Subtract header row
             $total_rows = max( 0, $total_rows - 1 );
-            set_transient( 'acui_import_total_rows', $total_rows, HOUR_IN_SECONDS );
+            set_transient( 'acui_import_total_rows_u' . get_current_user_id(), $total_rows, HOUR_IN_SECONDS );
         }
         else{
-            $total_rows = get_transient( 'acui_import_total_rows' );
+            $total_rows = get_transient( 'acui_import_total_rows_u' . get_current_user_id() );
         }
 
         ob_start();
@@ -1327,17 +1481,17 @@ class ACUI_Import{
                 @unlink( $file );
 
             delete_transient( $batch_file_key );
-            delete_transient( 'acui_import_log_accumulate' );
+            delete_transient( 'acui_import_log_accumulate_u' . get_current_user_id() );
 
             wp_send_json_error( array( 'message' => wp_strip_all_tags( $log ) ) );
         }
 
         // Accumulate log across batches for Log tab
         if ( $step == 1 ) {
-            set_transient( 'acui_import_log_accumulate', $log, HOUR_IN_SECONDS );
+            set_transient( 'acui_import_log_accumulate_u' . get_current_user_id(), $log, HOUR_IN_SECONDS );
         } else {
-            $accumulated = get_transient( 'acui_import_log_accumulate' );
-            set_transient( 'acui_import_log_accumulate', ( $accumulated !== false ? $accumulated : '' ) . $log, HOUR_IN_SECONDS );
+            $accumulated = get_transient( 'acui_import_log_accumulate_u' . get_current_user_id() );
+            set_transient( 'acui_import_log_accumulate_u' . get_current_user_id(), ( $accumulated !== false ? $accumulated : '' ) . $log, HOUR_IN_SECONDS );
         }
 
         $next_row = $import_status['row'];
@@ -1376,7 +1530,7 @@ class ACUI_Import{
             ACUIHelper()->print_results( $results_data, $errors_for_log );
             $html_summary = ob_get_clean();
 
-            $full_log  = get_transient( 'acui_import_log_accumulate' );
+            $full_log  = get_transient( 'acui_import_log_accumulate_u' . get_current_user_id() );
             $html_rows = $full_log !== false ? $full_log : $log;
 
             // Save structured log for the Log tab (manual imports only)
@@ -1387,8 +1541,9 @@ class ACUI_Import{
                 'html_errors'  => $html_errors,
                 'html_summary' => $html_summary,
                 'source'       => 'manual',
+                'user_id'      => get_current_user_id(),
             ), false );
-            delete_transient( 'acui_import_log_accumulate' );
+            delete_transient( 'acui_import_log_accumulate_u' . get_current_user_id() );
 
             $batch_file_info = get_transient( $batch_file_key );
             ACUI_History::add_import( 'manual', ( is_array( $batch_file_info ) && !empty( $batch_file_info['name'] ) ) ? $batch_file_info['name'] : '', $results_data, $errors_for_log, count( $users_ignored ) );
@@ -1781,6 +1936,13 @@ class ACUI_Import{
             if( $is_frontend && !empty( get_option( "acui_frontend_change_role_not_present" ) ) && current_user_can( 'promote_users' ) ){
                 $change_role_not_present_flag = true;
                 $change_role_not_present_role = get_option( "acui_frontend_change_role_not_present_role");
+            }
+
+            if( $change_role_not_present_flag ){
+                $change_role_not_present_role = sanitize_key( (string) $change_role_not_present_role );
+
+                if( !array_key_exists( $change_role_not_present_role, ACUIHelper()->get_editable_roles( false ) ) || ( $change_role_not_present_role === 'administrator' && !current_user_can( 'manage_options' ) ) )
+                    $change_role_not_present_flag = false;
             }
 
             if( $errors_totals['errors'] > 0 || $errors_totals['warnings'] > 0 ){ // if there is some problem of some kind importing we won't proceed with delete or changing role to users not present to avoid problems

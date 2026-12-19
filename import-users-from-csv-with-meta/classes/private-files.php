@@ -40,11 +40,27 @@ class ACUI_Private_Files{
 		return apply_filters( 'acui_private_dir', $dir );
 	}
 
+	static function get_temp_fallback_path(){
+		return trailingslashit( get_temp_dir() ) . 'acui-private-' . get_option( self::SUFFIX_OPTION );
+	}
+
 	static function get_temp_fallback_dir(){
-		$dir = trailingslashit( get_temp_dir() ) . 'acui-private-' . get_option( self::SUFFIX_OPTION );
+		$dir = self::get_temp_fallback_path();
+
+		if( !is_dir( $dir ) )
+			@mkdir( $dir, 0700, true );
+
+		@chmod( $dir, 0700 );
 		self::protect_dir( $dir );
 
 		return $dir;
+	}
+
+	static function restrict_file( $path ){
+		$fallback = wp_normalize_path( self::get_temp_fallback_path() );
+
+		if( strpos( wp_normalize_path( $path ), trailingslashit( $fallback ) ) === 0 )
+			@chmod( $path, 0600 );
 	}
 
 	static function upload_error_message( $code ){
@@ -73,7 +89,7 @@ class ACUI_Private_Files{
 			return new WP_Error( 'acui_upload_error', self::upload_error_message( $upload['error'] ) );
 
 		$tmp_name = $upload['tmp_name'];
-		$dirs = array_unique( array( self::get_dir(), self::get_temp_fallback_dir() ) );
+		$dirs = array( self::get_dir(), 'fallback' );
 		$warnings = array();
 		$tried = array();
 
@@ -85,6 +101,13 @@ class ACUI_Private_Files{
 		$failures = array();
 
 		foreach( $dirs as $dir ){
+			if( $dir === 'fallback' ){
+				if( wp_normalize_path( $dirs[0] ) === wp_normalize_path( self::get_temp_fallback_path() ) )
+					continue;
+
+				$dir = self::get_temp_fallback_dir();
+			}
+
 			$path = trailingslashit( $dir ) . sanitize_file_name( $filename );
 			$tried[] = $dir;
 
@@ -94,6 +117,7 @@ class ACUI_Private_Files{
 
 				if( $saved ){
 					restore_error_handler();
+					self::restrict_file( $path );
 
 					if( empty( $failures ) )
 						delete_option( self::FALLBACK_OPTION );

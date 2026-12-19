@@ -28,13 +28,50 @@ class ACUI_Cron{
 	}
 
 	function clean_path_url_csv( $path_url ){
-		if( filter_var( $path_url, FILTER_VALIDATE_URL) !== false )
+		$path_url = trim( (string) $path_url );
+
+		if( wp_http_validate_url( $path_url ) !== false )
 			return $path_url;
+
+		if( strpos( $path_url, '://' ) !== false || strpos( $path_url, "\0" ) !== false || preg_match( '#^[a-z][a-z0-9+.-]*:(?![\\\\/])#i', $path_url ) )
+			return '';
 
 		if( strtolower( pathinfo( $path_url, PATHINFO_EXTENSION ) ) !== 'csv' )
 			return '';
 
 		return $path_url;
+	}
+
+	function clean_move_path_csv( $path ){
+		$path = trim( (string) $path );
+
+		if( $path === '' )
+			return '';
+
+		if( strpos( $path, '://' ) !== false || strpos( $path, "\0" ) !== false || wp_http_validate_url( $path ) !== false )
+			return '';
+
+		$path = wp_normalize_path( $path );
+
+		if( preg_match( '#(?:^|/)\.\.(?:/|$)#', $path ) )
+			return '';
+
+		if( strtolower( pathinfo( $path, PATHINFO_EXTENSION ) ) !== 'csv' )
+			return '';
+
+		return $path;
+	}
+
+	function clean_move_source( $acui_import, $path ){
+		$path = trim( (string) $path );
+
+		if( $path === '' || strpos( $path, '://' ) !== false || strpos( $path, "\0" ) !== false || wp_http_validate_url( $path ) !== false )
+			return '';
+
+		if( !$acui_import->is_allowed_local_csv( $path ) )
+			return '';
+
+		return $path;
 	}
 
 	static function get_update_roles_existing_users(){
@@ -111,7 +148,7 @@ class ACUI_Cron{
 		}
 		$path_to_file = $this->clean_path_url_csv( sanitize_text_field( $form_data["path_to_file"] ) );
 		update_option( "acui_cron_path_to_file", $path_to_file );
-		update_option( "acui_cron_path_to_move", $this->clean_path_url_csv( sanitize_text_field( $form_data["path_to_move"] ) ) );
+		update_option( "acui_cron_path_to_move", $this->clean_move_path_csv( sanitize_text_field( $form_data["path_to_move"] ) ) );
 		update_option( "acui_cron_period", sanitize_text_field( $form_data["period"] ) );
 		update_option( "acui_cron_role", $submitted_role );
 		update_option( "acui_cron_role_authorized", current_user_can( 'promote_users' ) );
@@ -164,19 +201,18 @@ class ACUI_Cron{
 			$cron_user_id = !empty( $admins ) ? $admins[0] : 0;
 		}
 
-		if( $cron_user_id && !is_user_logged_in() )
-			wp_set_current_user( $cron_user_id );
+		wp_set_current_user( $cron_user_id );
 	}
 
 	function process( $caller_can_promote_users = null ){
 		$session_id = sanitize_key( uniqid( 'c' ) );
 		$message = __('Import cron task - Step #1 - starts at', 'import-users-from-csv-with-meta' ) . ' ' . current_time('mysql') . '<br/>';
 
-		$has_real_session = is_user_logged_in();
+		$previous_user_id = get_current_user_id();
 
 		$this->set_cron_user();
 
-		if( $caller_can_promote_users === null && !$has_real_session )
+		if( $caller_can_promote_users === null )
 			$caller_can_promote_users = $this->get_unattended_can_promote_users();
 
 		$form_data = array();
@@ -198,9 +234,12 @@ class ACUI_Cron{
 		$move_file_cron = get_option( "acui_move_file_cron");
 
 		if( $move_file_cron && ( empty( $result ) || !empty( $result['done'] ) ) ){
-			$path_to_move = $this->clean_path_url_csv( get_option( "acui_cron_path_to_move") );
-			rename( $form_data[ "path_to_file" ], $path_to_move );
-			$this->auto_rename();
+			$path_to_move = $this->clean_move_path_csv( get_option( "acui_cron_path_to_move") );
+			$path_to_source = $this->clean_move_source( $acui_import, $form_data[ "path_to_file" ] );
+			if( !empty( $path_to_move ) && !empty( $path_to_source ) ){
+				rename( $path_to_source, $path_to_move );
+				$this->auto_rename();
+			}
 		}
 		$message .= __( '--Finished at', 'import-users-from-csv-with-meta' ) . ' ' . current_time('mysql') . '<br/><br/>';
 
@@ -209,16 +248,18 @@ class ACUI_Cron{
 		if( !empty( $result['done'] ) ){
 			$this->save_execution_log( $result, 1 );
 		}
+
+		wp_set_current_user( $previous_user_id );
 	}
 
 	function process_step( $step, $initial_row, $session_id = '', $caller_can_promote_users = null ){
 		$message = __('Import cron task - Step #' . $step . ' - starts at', 'import-users-from-csv-with-meta' ) . ' ' . current_time('mysql') . '<br/>';
 
-		$has_real_session = is_user_logged_in();
+		$previous_user_id = get_current_user_id();
 
 		$this->set_cron_user();
 
-		if( $caller_can_promote_users === null && !$has_real_session )
+		if( $caller_can_promote_users === null )
 			$caller_can_promote_users = $this->get_unattended_can_promote_users();
 
 		$form_data = array();
@@ -238,9 +279,12 @@ class ACUI_Cron{
 		ob_end_clean();
 
 		if( get_option( "acui_move_file_cron") && empty( $result['aborted'] ) && ( empty( $result ) || !empty( $result['done'] ) ) ){
-			$path_to_move = $this->clean_path_url_csv( get_option( "acui_cron_path_to_move") );
-			rename( $form_data[ "path_to_file" ], $path_to_move );
-			$this->auto_rename();
+			$path_to_move = $this->clean_move_path_csv( get_option( "acui_cron_path_to_move") );
+			$path_to_source = $this->clean_move_source( $acui_import, $form_data[ "path_to_file" ] );
+			if( !empty( $path_to_move ) && !empty( $path_to_source ) ){
+				rename( $path_to_source, $path_to_move );
+				$this->auto_rename();
+			}
 		}
 
 		$message .= __( '--Finished at', 'import-users-from-csv-with-meta' ) . ' ' . current_time('mysql') . '<br/><br/>';
@@ -258,6 +302,8 @@ class ACUI_Cron{
 		if( !empty( $result['done'] ) ){
 			$this->save_execution_log( $result, $step );
 		}
+
+		wp_set_current_user( $previous_user_id );
 	}
 
 	function save_execution_log( $result, $steps ){
@@ -305,7 +351,7 @@ class ACUI_Cron{
 		if( get_option( "acui_cron_path_to_move_auto_rename" ) != true )
 			return;
 
-		$movefile  = get_option( "acui_cron_path_to_move");
+		$movefile = $this->clean_move_path_csv( get_option( "acui_cron_path_to_move") );
 
 		if ( $movefile && file_exists( $movefile ) ) {
 			$parts = pathinfo( $movefile );
@@ -319,8 +365,12 @@ class ACUI_Cron{
 		}
 	}
 
+	static function can_see_cron_log(){
+		return current_user_can( 'edit_users' ) || (int) get_option( 'acui_cron_configured_by' ) === get_current_user_id();
+	}
+
 	function handle_log_action( $form_data ){
-		if( isset( $form_data['acui_clear_execution_log'] ) ){
+		if( isset( $form_data['acui_clear_execution_log'] ) && self::can_see_cron_log() ){
 			delete_option( 'acui_cron_execution_log' );
 		}
 	}
@@ -716,7 +766,7 @@ class ACUI_Cron{
 				<tr class="form-field form-required">
 					<th scope="row"><label for="log"><?php _e( 'GET endpoint to execute cron', 'import-users-from-csv-with-meta' ); ?></label></th>
 					<td>
-						<?php _e( 'You can execute the cron process outside of your site using the next REST-API endpoint:', 'import-users-from-csv-with-meta' ); ?> <a href="<?php echo $rest_api_execute_cron_url; ?>"><?php echo $rest_api_execute_cron_url; ?></a>.<br/>
+						<?php _e( 'You can execute the cron process outside of your site using the next REST-API endpoint:', 'import-users-from-csv-with-meta' ); ?> <a href="<?php echo esc_url( $rest_api_execute_cron_url ); ?>"><?php echo esc_html( $rest_api_execute_cron_url ); ?></a>.<br/>
 						<p class="description"><?php _e( 'This endpoint does an administrative task, so in order to run it you must be authenticated as a user with privileges.', 'import-users-from-csv-with-meta' ); ?></p>
 					</td>
 				</tr>
@@ -732,7 +782,7 @@ class ACUI_Cron{
 				<tr class="form-field form-required log">
 					<th scope="row"><label for="log"><?php _e( 'Last actions of schedule task', 'import-users-from-csv-with-meta' ); ?></label></th>
 					<td>
-						<?php echo ACUIHelper()->remove_specific_html_tags( $log, array( 'script', 'style' ) ); ?>
+						<?php echo self::can_see_cron_log() ? wp_kses_post( (string) $log ) : ''; ?>
 					</td>
 				</tr>
 

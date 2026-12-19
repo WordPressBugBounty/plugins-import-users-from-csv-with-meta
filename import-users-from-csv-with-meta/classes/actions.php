@@ -89,6 +89,12 @@ class ACUI_Actions{
 			if( empty( $post_id ) || !current_user_can( 'edit_post', $post_id ) )
 				continue;
 
+			$post = get_post( $post_id );
+			$post_type_object = $post ? get_post_type_object( $post->post_type ) : null;
+
+			if( !$post || ( (int) $post->post_author !== (int) $user_id && ( !$post_type_object || !current_user_can( $post_type_object->cap->edit_others_posts ) ) ) )
+				continue;
+
 			wp_update_post( array(
 				'ID' => $post_id,
 				'post_author' => $user_id,

@@ -121,6 +121,9 @@ class ACUI_WooCommerceSubscriptions{
 	}
 
 	function import( $headers, $row, $user_id ){
+		if( !current_user_can( 'manage_woocommerce' ) )
+			return;
+
 		$columns = $data = array();
 
 		foreach ( $this->fields() as $key ) {
@@ -128,7 +131,7 @@ class ACUI_WooCommerceSubscriptions{
 
 			if( $pos !== FALSE ){
 				$columns[ $key ] = $pos;
-				$data[ $key ] = $row[ $columns[ $key ] ];
+				$data[ $key ] = is_array( $row[ $columns[ $key ] ] ) ? implode( '::', array_filter( $row[ $columns[ $key ] ], 'is_scalar' ) ) : $row[ $columns[ $key ] ];
 			}
 		}
 

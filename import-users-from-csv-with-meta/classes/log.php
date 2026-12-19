@@ -12,6 +12,10 @@ class ACUI_Log {
             $log = null;
         }
 
+        if ( is_array( $log ) && !current_user_can( 'edit_users' ) && ( !isset( $log['user_id'] ) || (int) $log['user_id'] !== get_current_user_id() ) ) {
+            $log = null;
+        }
+
         $has_content = !empty( $log ) && ( !empty( $log['html_summary'] ) || !empty( $log['html'] ) );
         ?>
         <div style="margin-top: 20px;">
@@ -93,6 +97,10 @@ class ACUI_Log {
 
     static function admin_gui_cron() {
         $log = get_option( 'acui_last_cron_import_log', null );
+
+        if ( !current_user_can( 'edit_users' ) && (int) get_option( 'acui_cron_configured_by' ) !== get_current_user_id() ) {
+            $log = null;
+        }
         ?>
         <div style="margin-top: 20px;">
         <?php if ( empty( $log ) || empty( $log['html'] ) ) : ?>

@@ -34,6 +34,14 @@ function acui_wm_post_import_single_user( $headers, $row, $user_id ){
 	if( $pos === FALSE )
 		return;
 
+	if( !current_user_can( 'manage_woocommerce' ) )
+		return;
+
+	foreach( $row as $key => $value ){
+		if( is_array( $value ) )
+			$row[ $key ] = '';
+	}
+
 	$pos_member_last_name = array_search( 'member_last_name', $headers ); // we search if there is only membership_plan_id or if there are more data
 	$full_membership_import = ( $pos_member_last_name !== FALSE );
 

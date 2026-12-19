@@ -14,7 +14,7 @@ class ACUI_Multisite{
 		add_filter( 'acui_forbidden_meta_fields', array( $this, 'forbidden_meta_fields' ), 10, 1 );
 		add_filter( 'acui_not_meta_fields', array( $this, 'not_meta_fields' ), 10, 1 );
 		add_action( 'acui_documentation_after_plugins_activated', array( $this, 'documentation' ) );
-		add_action( 'acui_post_import_single_user', array( $this, 'assign' ), 10, 4 );
+		add_action( 'acui_post_import_single_user', array( $this, 'assign' ), 10, 10 );
 		add_filter( 'acui_email_apply_wildcards', array( $this, 'email_apply_wildcards' ), 10, 2 );
 		add_action( 'acui_email_wildcards_list_elements', array( $this, 'email_wildcards_list_elements' ) );
 	}
@@ -59,7 +59,7 @@ class ACUI_Multisite{
 		<?php
 	}
 
-	function assign( $headers, $row, $user_id, $role ){
+	function assign( $headers, $row, $user_id, $role, $positions = array(), $form_data = array(), $is_frontend = false, $is_cron = false, $password_changed = false, $created = false ){
 		$pos = array_search( 'blogs', $headers );
 
 		if( $pos === FALSE )
@@ -92,9 +92,20 @@ class ACUI_Multisite{
 			if ( ! is_super_admin() && ! current_user_can_for_blog( $blog_id, 'promote_users' ) )
 				continue;
 
+			if ( ! $created && ! is_user_member_of_blog( $user_id, $blog_id ) && ! current_user_can( 'manage_network_users' ) )
+				continue;
+
 			switch_to_blog( $blog_id );
 
-			foreach( $role as $current_role ){
+			$editable_roles = ACUIHelper()->get_editable_roles( true );
+			$blog_roles = array_filter( $role, function( $current_role ) use ( $editable_roles ){
+				return is_string( $current_role ) && array_key_exists( $current_role, $editable_roles );
+			} );
+
+			if ( empty( $blog_roles ) && ! is_user_member_of_blog( $user_id, $blog_id ) && array_key_exists( get_option( 'default_role', 'subscriber' ), $editable_roles ) )
+				$blog_roles = array( get_option( 'default_role', 'subscriber' ) );
+
+			foreach( $blog_roles as $current_role ){
 				$this->add_user_to_blog_modified( $blog_id, $user_id, $current_role );
 				do_action( 'add_user_to_blog', $user_id, $role, $blog_id );
 			}

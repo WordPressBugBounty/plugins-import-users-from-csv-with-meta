@@ -33,6 +33,9 @@ function acui_wmr_post_import_single_user( $headers, $row, $user_id ){
 	if( $pos === FALSE )
 		return;
 
+	if( !current_user_can( 'manage_options' ) || !is_scalar( $row[ $pos ] ) )
+		return;
+
 	$plan_id = absint( $row[ $pos ] );
 	$resultado = WooCommerce_Membership_Plan::add_member( $plan_id, $user_id );
 }

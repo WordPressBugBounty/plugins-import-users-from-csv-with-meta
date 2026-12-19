@@ -193,7 +193,7 @@ class ACUI_Email_Options{
 		<p><?php _e( 'Mail subject:', 'import-users-from-csv-with-meta' ); ?><input name="subject_mail" size="100" value="<?php echo esc_html( $subject_mail ); ?>" id="title" autocomplete="off" type="text"></p>
 		
 		<?php if( $disable_wp_editor ): ?>
-		<p><textarea name='body_mail' style="width:100%;" rows="20"><?php echo $body_mail; ?></textarea></p>
+		<p><textarea name='body_mail' style="width:100%;" rows="20"><?php echo esc_textarea( $body_mail ); ?></textarea></p>
 		<?php else: ?>
 		<?php wp_editor( $body_mail, 'body_mail'); ?>
 		<?php endif; ?>
@@ -277,6 +277,11 @@ class ACUI_Email_Options{
 			}
 		}
 
+		if( !empty( $email_template_attachment_id ) && self::is_valid_attachment( $email_template_attachment_id ) && $email_template_attachment_id != get_option( "acui_mail_attachment_id" ) && !current_user_can( 'edit_post', $email_template_attachment_id ) ){
+			$notices[] = __( 'You are not allowed to edit the file you selected as an attachment, so it has not been saved.', 'import-users-from-csv-with-meta' );
+			$email_template_attachment_id = absint( get_option( "acui_mail_attachment_id" ) );
+		}
+
 		if( !empty( $email_template_attachment_id ) && !self::is_valid_attachment( $email_template_attachment_id ) ){
 			$notices[] = __( 'The file you selected as an attachment does not exist any more or is not a media library file, so it has not been saved.', 'import-users-from-csv-with-meta' );
 			$email_template_attachment_id = 0;
@@ -313,10 +318,11 @@ class ACUI_Email_Options{
 	static function send_email( $user_object, $positions = array(), $headers = array(), $data = array(), $created = false, $password = '' ){
 		$user_id = $user_object->ID;
 		$user_email = $user_object->user_email;
-		$key = get_password_reset_key( $user_object );
-		
+
 		$body = apply_filters( 'acui_import_email_body_source', get_option( "acui_mail_body" ), $headers, $data, $created, $user_id );
 		$subject = apply_filters( 'acui_import_email_subject_source', get_option( "acui_mail_subject" ), $headers, $data, $created, $user_id );
+
+		$key = ( strpos( (string) $body . (string) $subject, 'passwordreseturl' ) !== false || apply_filters( 'acui_email_needs_password_reset_key', false, $user_object ) ) ? get_password_reset_key( $user_object ) : new WP_Error( 'acui_no_password_reset_key', '' );
 		
 		$body = self::apply_wildcards( $body, $user_object, $created, $positions, $headers, $data, $password, $key );
 		$subject = self::apply_wildcards( $subject, $user_object, $created, $positions, $headers, $data, $password, $key );
@@ -442,8 +448,8 @@ class ACUI_Email_Options{
 	function ajax_remove_attachment(){
 		check_ajax_referer( 'codection-security', 'security' );
 
-		if( !current_user_can( apply_filters( 'acui_capability', 'create_users' ) ) )
-			wp_die( __( 'Only users who are allowed to create users can manage the email attachment.', 'import-users-from-csv-with-meta' ) );
+		if( !current_user_can( apply_filters( 'acui_capability', 'create_users' ) ) || !ACUI_Import::current_user_can_manage_settings() )
+			wp_die( __( 'You are not allowed to manage the email attachment.', 'import-users-from-csv-with-meta' ) );
 
 		update_option( "acui_mail_attachment_id", "" );
 	}
@@ -451,8 +457,8 @@ class ACUI_Email_Options{
 	function ajax_send_test_email(){
 		check_ajax_referer( 'codection-security', 'security' );
 
-		if( !current_user_can( apply_filters( 'acui_capability', 'create_users' ) ) )
-			wp_die( __( 'Only users who are allowed to create users can send test emails.', 'import-users-from-csv-with-meta' ) );
+		if( !current_user_can( apply_filters( 'acui_capability', 'create_users' ) ) || !ACUI_Import::current_user_can_manage_settings() )
+			wp_die( __( 'You are not allowed to send test emails.', 'import-users-from-csv-with-meta' ) );
 
 		self::send_email( wp_get_current_user() );
 	}

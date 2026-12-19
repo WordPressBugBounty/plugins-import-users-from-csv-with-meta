@@ -38,8 +38,12 @@ class ACUI_CustomerArea{
 	
 		if( $pos === FALSE )
 			return;
+
+		if( !current_user_can( 'manage_options' ) )
+			return;
 	
-		$user_groups = explode( ',', $row[ $pos ] );
+		$user_groups = is_array( $row[ $pos ] ) ? $row[ $pos ] : explode( ',', (string) $row[ $pos ] );
+		$user_groups = array_map( 'trim', array_filter( $user_groups, 'is_scalar' ) );
 		$user_groups = array_filter( $user_groups, function( $value ){ return $value !== ''; } );
 		$new_group_ids = array();
 	
@@ -49,7 +53,7 @@ class ACUI_CustomerArea{
 			if( is_object( $group ) )
 				$new_group_ids[] = $group->ID;
 			else{
-				echo "$group is not a name of a group in Customer Area<br/>";
+				echo esc_html( $user_group ) . " is not a name of a group in Customer Area<br/>";
 				return;
 			}
 		}

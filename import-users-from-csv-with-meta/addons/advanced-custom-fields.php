@@ -60,18 +60,24 @@ class ACUI_ACF{
 
 		foreach ( $fields_positions as $pos => $key ) {
 			if( $types[ $key ][ 'type' ] == 'relationship' ){
-				$data = explode( ',', $row[ $pos ] );
+				$data = is_array( $row[ $pos ] ) ? array_filter( $row[ $pos ], 'is_scalar' ) : explode( ',', (string) $row[ $pos ] );
 
 				foreach ( $data as $it => $value ) {
 					$data[ $it ] = is_numeric( $value ) ? $value : ACUI_Helper::get_post_id_by_slug( $value );
 				}
 			}
 			elseif( $types[ $key ][ 'type' ] == 'image' ){
-				$data = media_sideload_image( $row[ $pos ], 0, $key . ' of user ' . $user_id, 'id' );
+				if( !current_user_can( 'upload_files' ) || !is_scalar( $row[ $pos ] ) || trim( (string) $row[ $pos ] ) === '' )
+					continue;
+
+				$data = ACUI_Helper::sideload_image( trim( (string) $row[ $pos ] ), $key . ' of user ' . $user_id );
+
+				if( is_wp_error( $data ) )
+					continue;
 			}
 			elseif( $types[ $key ][ 'multiple' ] ){
-				$data = is_array( $row[ $pos ] ) ? $row[ $pos ] : explode( ',', $row[ $pos ] );
-				array_filter( $data, function( $value ){ return $value !== ''; } );
+				$data = is_array( $row[ $pos ] ) ? $row[ $pos ] : explode( ',', (string) $row[ $pos ] );
+				$data = array_filter( $data, function( $value ){ return $value !== ''; } );
 			}
 			else{
 				$data = $row[ $pos ];

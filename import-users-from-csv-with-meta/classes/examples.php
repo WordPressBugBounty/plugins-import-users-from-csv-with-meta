@@ -179,6 +179,9 @@ class ACUI_Examples{
     }
 
     static function get_users_to_update( $number ){
+        if( !current_user_can( 'list_users' ) )
+            return array();
+
         return get_users( array( 'number' => $number, 'orderby' => 'ID', 'order' => 'ASC', 'role__not_in' => array( 'administrator' ), 'exclude' => array( get_current_user_id() ), 'fields' => array( 'ID', 'user_email' ) ) );
     }
 

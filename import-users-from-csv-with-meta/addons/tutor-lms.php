@@ -9,6 +9,7 @@ class ACUI_Tutor_LMS{
 	const DISMISS_META = 'acui_dismissed_tutor_lms_card';
 
 	function __construct(){
+		add_filter( 'acui_forbidden_meta_fields', array( $this, 'forbidden_meta_fields' ), 10, 1 );
 		add_action( 'acui_documentation_after_plugins_activated', array( $this, 'documentation' ) );
 		add_action( 'acui_homepage_start', array( $this, 'card_import' ) );
 		add_action( 'acui_export_start', array( $this, 'card_export' ) );
@@ -18,6 +19,13 @@ class ACUI_Tutor_LMS{
 
 	static function addon_active(){
 		return defined( 'ACUI_TUTOR_VERSION' );
+	}
+
+	function forbidden_meta_fields( $fields ){
+		if( current_user_can( 'promote_users' ) )
+			return $fields;
+
+		return array_merge( (array) $fields, array( '_is_tutor_instructor', '_tutor_instructor_status' ) );
 	}
 
 	static function count_students(){
