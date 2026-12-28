@@ -145,6 +145,10 @@
             $wrap.find('select[name="role[]"]').val([analysis.platform.role]).trigger('change');
         }
 
+        if (analysis.platform.orders) {
+            $notice.append($('<p>').text(analysis.platform.orders));
+        }
+
         $wrap.find('#acui_wizard_columns').prepend($notice);
     }
 

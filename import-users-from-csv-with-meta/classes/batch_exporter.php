@@ -392,12 +392,12 @@ class ACUI_Batch_Exporter{
 
         if( !empty( $this->get_from() ) ){
             $having[] = 'first_order >= %s';
-            $having_values[] = $this->get_from() . ' 00:00:00';
+            $having_values[] = ( strlen( $this->get_from() ) > 10 ? $this->get_from() : $this->get_from() . ' 00:00:00' );
         }
 
         if( !empty( $this->get_to() ) ){
             $having[] = 'first_order <= %s';
-            $having_values[] = $this->get_to() . ' 23:59:59';
+            $having_values[] = ( strlen( $this->get_to() ) > 10 ? $this->get_to() : $this->get_to() . ' 23:59:59' );
         }
 
         $having_sql = empty( $having ) ? '' : ' HAVING ' . implode( ' AND ', $having );

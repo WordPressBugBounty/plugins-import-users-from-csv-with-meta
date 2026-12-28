@@ -32,6 +32,9 @@ class ACUI_Import{
     }
 
     static function enqueue(){
+        if( class_exists( 'WooCommerce' ) && !class_exists( 'IEOW_Admin' ) && current_user_can( 'install_plugins' ) )
+            add_thickbox();
+
         wp_enqueue_script( 'acui_import_js', plugins_url( 'assets/import.js', dirname( __FILE__ ) ), array( 'jquery' ), filemtime( plugin_dir_path( dirname( __FILE__ ) ) . 'assets/import.js' ), true );
         wp_localize_script( 'acui_import_js', 'acui_import_js_object', array(
             'ajaxurl' => admin_url( 'admin-ajax.php' ),
@@ -40,6 +43,11 @@ class ACUI_Import{
             'of_approximately' => __( 'of approximately', 'import-users-from-csv-with-meta' ),
             'steps' => __( 'steps', 'import-users-from-csv-with-meta' ),
             'error_thrown' => __( 'Error thrown on the server, cannot continue. Please check console to see full details about the error.', 'import-users-from-csv-with-meta' ),
+            'no_connection' => __( 'no connection', 'import-users-from-csv-with-meta' ),
+            /* translators: 1: reason, for example HTTP 503, 2: seconds, 3: attempt number, 4: number of attempts */
+            'retrying' => __( 'The server did not answer (%1$s). Trying again in %2$d seconds, attempt %3$d of %4$d.', 'import-users-from-csv-with-meta' ),
+            /* translators: %s: reason, for example HTTP 503 */
+            'retry_failed' => __( 'The server did not answer (%s). The import is paused: press Resume to continue from where it stopped.', 'import-users-from-csv-with-meta' ),
             'pause'            => __( 'Pause', 'import-users-from-csv-with-meta' ),
             'resume'           => __( 'Resume', 'import-users-from-csv-with-meta' ),
             'stop'             => __( 'Stop', 'import-users-from-csv-with-meta' ),
@@ -296,7 +304,7 @@ class ACUI_Import{
                 $class  = ( $tab === $current ) ? 'current' : '';
                 $href   = '?page=acui&tab=' . $tab;
                 $target = '_self';
-                if( !function_exists( 'acui_ec_check_active' ) && $tab === 'cron-export' ){
+                if( !function_exists( 'acui_ec_check_active' ) && !has_action( 'acui_tab_action_cron-export' ) && $tab === 'cron-export' ){
                     $name  .= ' (PRO)';
                     $href   = ACUIHelper()->premium_url( 'recurring-export-addon', 'export-tab' );
                     $target = '_blank';
@@ -961,7 +969,7 @@ class ACUI_Import{
             if( ACUIHelper()->user_id_exists( $id ) ){
                 if( $settings['update_existing_users'] == 'no' ){
                     $errors[] = ACUIHelper()->new_error( $row,  sprintf( __( 'User with ID "%s" exists, we ignore it', 'import-users-from-csv-with-meta' ), $id ), 'notice' );
-                    return array( 'result' => 'ignored', 'user_id' => $user_id );
+                    return array( 'result' => 'ignored', 'user_id' => intval( $id ) );
                 }
 
                 // we check if username is the same than in row
@@ -970,7 +978,7 @@ class ACUI_Import{
                 if( $user->user_login == $username ){
                     $user_id = $id;
                     
-                    if( $password !== "" && $settings['update_allow_update_passwords'] == 'yes' && $user_id != get_current_user_id() && current_user_can( 'edit_user', $user_id ) ){
+                    if( $password_position !== false && $password !== "" && $settings['update_allow_update_passwords'] == 'yes' && $user_id != get_current_user_id() && current_user_can( 'edit_user', $user_id ) ){
                         wp_set_password( $password, $user_id );
                         $password_changed = true;
                     }
@@ -1022,7 +1030,7 @@ class ACUI_Import{
                 return array( 'result' => 'ignored', 'user_id' => $user_id );
             }
             
-            if( $password !== "" && $settings['update_allow_update_passwords'] == 'yes' && $user_id != get_current_user_id() && current_user_can( 'edit_user', $user_id ) ){
+            if( $password_position !== false && $password !== "" && $settings['update_allow_update_passwords'] == 'yes' && $user_id != get_current_user_id() && current_user_can( 'edit_user', $user_id ) ){
                 wp_set_password( $password, $user_id );
                 $password_changed = true;
             }
@@ -1030,7 +1038,7 @@ class ACUI_Import{
             $new_user_id = ACUIHelper()->maybe_update_email( $user_id, $email, $password, $settings['update_emails_existing_users'], $original_email, $first_name, $last_name );
             if( empty( $new_user_id ) ){
                 $errors[] = ACUIHelper()->new_error( $row,  sprintf( __( 'User with email "%s" exists with other username, it will be ignored', 'import-users-from-csv-with-meta' ), $email ), 'notice' );
-                return array( 'result' => 'ignored', 'user_id' => $new_user_id );
+                return array( 'result' => 'ignored', 'user_id' => $user_id );
             }
             
             if( is_wp_error( $new_user_id ) ){
@@ -1060,7 +1068,7 @@ class ACUI_Import{
             $data[0] = sprintf( __( 'User already exists as: %s (in this CSV file, it is called: %s)', 'import-users-from-csv-with-meta' ), $user_object->user_login, $username );
             $errors[] = ACUIHelper()->new_error( $row, $data[0], 'warning' );
 
-            if( $password !== "" && $settings['update_allow_update_passwords'] == 'yes' && $user_id != get_current_user_id() && current_user_can( 'edit_user', $user_id ) ){
+            if( $password_position !== false && $password !== "" && $settings['update_allow_update_passwords'] == 'yes' && $user_id != get_current_user_id() && current_user_can( 'edit_user', $user_id ) ){
                 wp_set_password( $password, $user_id );
                 $password_changed = true;
             }
@@ -1172,7 +1180,10 @@ class ACUI_Import{
         }
 
         // Multisite add user to current blog
-        if( is_multisite() && !( $protected_user && is_user_member_of_blog( $user_id, get_current_blog_id() ) ) ){
+        if( is_multisite() && $protected_user && !is_user_member_of_blog( $user_id, get_current_blog_id() ) ){
+            $errors[] = ACUIHelper()->new_error( $row, __( 'This user is a network administrator and only another network administrator can add them to this site, the user was not added.', 'import-users-from-csv-with-meta' ), 'warning' );
+        }
+        elseif( is_multisite() && !$protected_user ){
             $multisite_can_promote_users = ( $settings['caller_can_promote_users'] !== null ) ? (bool) $settings['caller_can_promote_users'] : current_user_can( 'promote_users' );
 
             if( !$created && !is_user_member_of_blog( $user_id, get_current_blog_id() ) && !$multisite_can_promote_users ){
@@ -1272,18 +1283,18 @@ class ACUI_Import{
 
         ACUIHelper()->print_row_imported( $row, $data, $errors, $headers );
 
+        $hook_data = $data;
+
+        foreach( $hook_data as $position => $value ){
+            if( ACUIHelper()->contains_incomplete_class( $value ) )
+                $hook_data[ $position ] = '';
+        }
+
         if( $created || $this->can_write_existing_user( $user_id ) ){
-            $hook_data = $data;
-
-            foreach( $hook_data as $position => $value ){
-                if( ACUIHelper()->contains_incomplete_class( $value ) )
-                    $hook_data[ $position ] = '';
-            }
-
             do_action( 'acui_post_import_single_user', $headers, $hook_data, $user_id, $role, $positions, $form_data, $is_frontend, $is_cron, $password_changed, $created, $row );
         }
         else{
-            do_action( 'acui_post_import_single_user_skipped', $headers, $user_id, $row );
+            do_action( 'acui_post_import_single_user_skipped', $headers, $user_id, $row, $hook_data, $role, $positions, $form_data, $is_frontend, $is_cron );
         }
 
         $mail_for_this_user = false;
@@ -1310,7 +1321,7 @@ class ACUI_Import{
         $mail_for_this_user = apply_filters( 'acui_send_email_for_user', $mail_for_this_user, $headers, $data, $user_id, $role, $positions, $form_data, $is_frontend, $is_cron, $password_changed );
 
         if( isset( $mail_for_this_user ) && $mail_for_this_user ){
-            if( !$created && $settings['update_allow_update_passwords'] == 'no' )
+            if( !$created && ( $password_position === false || $settings['update_allow_update_passwords'] == 'no' ) )
                 $password = __( 'Password has not been changed', 'import-users-from-csv-with-meta' );
 
             ACUI_Email_Options::send_email( $user_object, $positions, $headers, $data, $created, $password );
@@ -1433,8 +1444,14 @@ class ACUI_Import{
                 $file = $this->manage_file_upload( $_POST['path_to_file'] );
             }
 
-            if( !empty( $file ) )
-                set_transient( $batch_file_key, array( 'path' => $file, 'temporary' => $is_temporary_file, 'name' => isset( $history_name ) ? $history_name : '' ), HOUR_IN_SECONDS );
+            if( !empty( $file ) ){
+                if( $wizard_file )
+                    $platform = ( is_array( $wizard_state ) && empty( $wizard_state['example'] ) && !empty( $wizard_state['platform'] ) ) ? $wizard_state['platform'] : '';
+                else
+                    $platform = ACUI_Platforms::detect_file( $file );
+
+                set_transient( $batch_file_key, array( 'path' => $file, 'temporary' => $is_temporary_file, 'name' => isset( $history_name ) ? $history_name : '', 'platform' => $platform ), HOUR_IN_SECONDS );
+            }
         }
         else{
             $batch_file = get_transient( $batch_file_key );
@@ -1564,6 +1581,7 @@ class ACUI_Import{
                 'results' => $results_data,
                 'errors_count' => $errors_count,
                 'addon_notice' => ( empty( $results_data['not_present_skipped'] ) ? '' : ACUIHelper()->not_present_skipped_html( $results_data['not_present_skipped'] ) ) . $this->get_no_email_addon_notice( $errors_for_log ) . apply_filters( 'acui_import_result_addon_notice', '', $results_data, $errors_for_log ),
+                'orders_notice' => ACUI_Helper::orders_import_notice( ( is_array( $batch_file_info ) && !empty( $batch_file_info['platform'] ) ) ? $batch_file_info['platform'] : '', $results_data ),
                 'recurring_notice' => $this->get_recurring_import_notice( $form_data, $results_data ),
                 'review_notice' => ACUI_Review_Notice::get_html( $results_data, isset( $state['errors_totals'] ) ? $state['errors_totals'] : array() ),
             ) );
@@ -1801,12 +1819,12 @@ class ACUI_Import{
 
         $file = apply_filters( 'acui_import_file_path', $file, $form_data );
         $delimiter = ACUIHelper()->detect_delimiter( $file );
-        $manager = new SplFileObject( $file );
+        $manager = new ACUI_CSV_File( $file );
         if( $resume_offset > 0 )
             $manager->fseek( $resume_offset );
 
         if( $initial_row != 0 && !$columns ){
-            $header_manager = new SplFileObject( $file );
+            $header_manager = new ACUI_CSV_File( $file );
             $header_data = $header_manager->fgetcsv( $delimiter, '"', ACUIHelper()->get_csv_escape() );
             if( is_array( $header_data ) && count( $header_data ) > 1 ){
                 $headers = array();
@@ -1825,9 +1843,13 @@ class ACUI_Import{
                 $data = $data[0];
             
             if( $data == NULL ){
+                if( $manager->has_more_content() )
+                    $errors[] = ACUIHelper()->new_error( $row, __( 'There is an empty line in the file, the rows after it have not been read', 'import-users-from-csv-with-meta' ), 'warning' );
+
                 break;
             }
             elseif( !is_array( $data ) ){
+                $errors[] = ACUIHelper()->new_error( $row, __( 'This line does not look like a row of a CSV file, the file has not been read from here on', 'import-users-from-csv-with-meta' ) );
                 echo apply_filters( 'acui_message_csv_file_bad_formed', __( 'CSV file seems to be badly formed. Please use LibreOffice to create and manage a CSV to be sure the format is correct', 'import-users-from-csv-with-meta') );
                 break;
             }
@@ -1896,11 +1918,14 @@ class ACUI_Import{
             }
         endwhile;
 
-        $is_last_step = ($total_rows == 0) || ($row >= $total_rows + 1);
+        $is_last_step = true;
 
-        if( $is_last_step || $time_per_step == -1 ){
+        if( $is_last_step ){
 
             ACUIHelper()->print_table_end( true, $headers );
+
+            if( empty( $users_created ) && empty( $users_updated ) && empty( $users_ignored ) && empty( $errors_totals['errors'] ) && empty( $errors_totals['warnings'] ) )
+                $errors[] = ACUIHelper()->new_error( $row, __( 'No users have been found in the file', 'import-users-from-csv-with-meta' ), 'warning' );
 
             if( !$is_batch ){
                 ACUIHelper()->print_errors( $errors );

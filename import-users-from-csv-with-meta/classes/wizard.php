@@ -589,7 +589,7 @@ class ACUI_Wizard{
         $delimiter = ACUIHelper()->detect_delimiter( $path );
         $encoding = self::detect_encoding( $path );
         $escape = ACUIHelper()->get_csv_escape();
-        $manager = new SplFileObject( $path );
+        $manager = new ACUI_CSV_File( $path );
         $header = $manager->fgetcsv( $delimiter, '"', $escape );
 
         if( self::is_blank_row( $header ) )
@@ -847,7 +847,7 @@ class ACUI_Wizard{
         $others = $mapping['others'];
         $fixed = $mapping['fixed'];
         $transforms = $mapping['transforms'];
-        $manager = new SplFileObject( $state['path'] );
+        $manager = new ACUI_CSV_File( $state['path'] );
         $manager->fgetcsv( $state['delimiter'], '"', $escape );
         $copies = ACUI_Platforms::get_copies( isset( $state['platform'] ) ? $state['platform'] : '', $others + array_combine( array_map( function( $position ){ return 'fixed' . $position; }, array_keys( $fixed ) ), wp_list_pluck( $fixed, 'name' ) ) );
         $header = array_merge( array( 'Username', 'Email' ), array_values( $others ), wp_list_pluck( $fixed, 'name' ), wp_list_pluck( $copies, 'name' ) );
@@ -920,14 +920,20 @@ class ACUI_Wizard{
     }
 
     static function describe_platform( $headers ){
-        $platform = ACUI_Platforms::get( ACUI_Platforms::detect( $headers ) );
+        $id = ACUI_Platforms::detect( $headers );
+        $platform = ACUI_Platforms::get( $id );
 
         if( !$platform )
             return false;
 
         $role = ( !empty( $platform['customers'] ) && wp_roles()->is_role( 'customer' ) ) ? 'customer' : '';
 
-        return array( 'name' => $platform['name'], 'notice' => isset( $platform['notice'] ) ? $platform['notice'] : '', 'role' => $role );
+        $orders = '';
+
+        if( $id === 'shopify' && ACUI_Helper::orders_plugin_button( 'import', 'shopify' ) !== '' )
+            $orders = __( 'The orders of Shopify can be moved too, with another free plugin of ours. Import the customers first: we will show you how when the import finishes.', 'import-users-from-csv-with-meta' );
+
+        return array( 'name' => $platform['name'], 'notice' => isset( $platform['notice'] ) ? $platform['notice'] : '', 'role' => $role, 'orders' => $orders );
     }
 
     static function unescape_formula( $value ){
@@ -1105,7 +1111,7 @@ class ACUI_Wizard{
         $preview_path = self::preview_path();
         $errors_path = self::errors_path();
         $escape = ACUIHelper()->get_csv_escape();
-        $manager = new SplFileObject( $path );
+        $manager = new ACUI_CSV_File( $path );
         $headers = $manager->fgetcsv( ',', '"', $escape );
         $headers_lower = array_map( 'strtolower', $headers );
         $wizard_state = get_option( self::state_key() );

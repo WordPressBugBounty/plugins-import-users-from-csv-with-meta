@@ -180,7 +180,7 @@ class ACUI_Doc{
 			. '<ul style="list-style:disc outside none; margin-left:2em;">'
 			. '<li>' . __( "If you <strong>create a password column</strong>: if cell is empty, password won't be updated; if cell has a value, it will be used.", 'import-users-from-csv-with-meta' ) . '</li>'
 			. '<li>' . __( "If you <strong>create a column called user_pass</strong>, it will be a hashed password that will be inserted directly in the database. This is the best option to move users with their passwords using the export tool.", 'import-users-from-csv-with-meta' ) . '</li>'
-			. '<li>' . __( "If you <strong>don't create a column for passwords (nor user_pass nor password)</strong>: passwords will be generated automatically.", 'import-users-from-csv-with-meta' ) . '</li>'
+			. '<li>' . __( "If you <strong>don't create a column for passwords (nor user_pass nor password)</strong>: new users get a password generated automatically and the passwords of existing users are not changed.", 'import-users-from-csv-with-meta' ) . '</li>'
 			. '<li>' . __( "You should not use both columns in the same import", 'import-users-from-csv-with-meta' ) . '</li>'
 			. '</ul>';
 	}

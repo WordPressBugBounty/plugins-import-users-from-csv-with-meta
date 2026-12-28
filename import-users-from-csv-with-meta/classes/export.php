@@ -177,6 +177,15 @@ class ACUI_Exporter{
 						<div class="acui-export-migrate-info" hidden>
 							<p><?php _e( 'All the columns are exported, with the encrypted passwords and without converting dates or serialized values, so nothing is lost. In the other site, install this plugin and import the file in Tools > Import and export users and customers: the assistant recognises it and users keep their passwords.', 'import-users-from-csv-with-meta' ); ?></p>
 							<p><strong><?php _e( 'The file contains the encrypted passwords of your users: keep it private and delete it when you have imported it.', 'import-users-from-csv-with-meta' ); ?></strong></p>
+							<?php $orders_button = ACUI_Helper::orders_plugin_button( 'export' ); ?>
+							<?php if( $orders_button !== '' ): ?>
+							<?php add_thickbox(); ?>
+							<div class="acui-recurring-notice acui-orders-notice">
+								<span class="dashicons dashicons-cart" aria-hidden="true"></span>
+								<div class="acui-recurring-notice__text"><?php _e( '<strong>Are you moving a whole store?</strong> Take the orders too with our free plugin <em>Codection Import and Export Orders for WooCommerce</em>. In the new store, import the users first and then the orders: each order is linked to its customer.', 'import-users-from-csv-with-meta' ); ?></div>
+								<div class="acui-recurring-notice__actions"><?php echo $orders_button; ?></div>
+							</div>
+							<?php endif; ?>
 						</div>
 					</td>
 				</tr>

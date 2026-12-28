@@ -4,7 +4,7 @@ Donate link: https://codection.com/go/donate-import-users-from-csv-with-meta/
 Tags: import users, export users, csv, migrate users, bulk import
 Requires at least: 5.5
 Tested up to: 7.2
-Stable tag: 3.3.4
+Stable tag: 3.3.5
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -139,6 +139,7 @@ Go to _Tools > Import and export users and customers_ and follow the five steps:
 
 ### More plugins by Codection
 
+*   [Codection Import and Export Orders for WooCommerce](https://wordpress.org/plugins/codection-import-and-export-orders-for-woocommerce/) (free): export orders to Excel or CSV and move them to another store, linked to the customers you move with this plugin
 *   [Clean Login](https://wordpress.org/plugins/clean-login/) (free): front-end login, registration and profile forms
 *   [Payment Schedule for WooCommerce Subscriptions](https://import-wp.com/plugins/payment-schedule-for-woocommerce-subscriptions/) (premium)
 *   [First payment date for WooCommerce Subscriptions](https://wordpress.org/plugins/first-payment-date-for-woocommerce-subscriptions/) (free)
@@ -176,6 +177,10 @@ Yes, since version 3.1. Check "WooCommerce guest customers" in the Export tab: y
 = Can I migrate users from another WordPress site and keep their passwords? =
 
 Yes. Export the users with "Export password hashes" checked, and import the file in the new site matching the user_pass column as "Password hash (from another WordPress)". Users keep the password they already had.
+
+= Can I move the WooCommerce orders too? =
+
+Yes, with our free plugin [Codection Import and Export Orders for WooCommerce](https://wordpress.org/plugins/codection-import-and-export-orders-for-woocommerce/). Move the customers first with this plugin, using "Move the users to another WordPress" in the Export tab, and then the orders: each order is linked to its customer, even if the user IDs have changed. It also imports the orders CSV of Shopify.
 
 = What happens with users who already exist? =
 
@@ -306,6 +311,22 @@ Thank you! A review in wordpress.org helps a lot, and you can also [buy us a cof
 
 == Changelog ==
 
+= 3.3.5 - 2026-12-27 =
+*   Fixed: when the file has no password column, the passwords of existing users are never changed. Until now the recurring import, WP-CLI and any import with "Update passwords for existing users" enabled gave them a new random password in each run. New users still get a generated password
+*   Fixed: "Delete users not present in CSV" and "Change role of users not present in CSV" do nothing when no users could be read from the file (an empty file, a file with only the header row or a web page returned instead of the CSV), or when the file could only be read in part because of an empty line or a line that is not CSV. The import shows a warning with the reason
+*   Fixed: importing without the assistant, when the file had an empty line or a line that is not CSV, the import finished without showing the warning, and with two or more empty lines at the end of the file the options "Delete users not present in CSV" and "Change role of users not present in CSV" did nothing
+*   Fixed: with "Delete users not present in CSV", a user of the file that was skipped because it already exists (rows with an ID column), or because its email is different and emails are not updated, was treated as not present and could be deleted
+*   Fixed: Export > Recurring opens the screen of the Recurring Export addon when it is active, instead of showing it as a premium feature
+*   Fixed: the export of guest customers with a start date that includes the time, as the Recurring Export addon does with "since the last execution"
+*   Fixed: in a multisite network, a site administrator who imports a network administrator no longer adds them to the site. The import shows a warning
+*   Developers: the action acui_post_import_single_user_skipped also receives the data of the row, the role, the positions, the form data and if it is a frontend or a recurring import
+*   New: with WooCommerce active, after importing the users of another WordPress or the customers of Shopify, and when exporting users to move them to another WordPress, a note explains how to move their orders too with our free plugin Codection Import and Export Orders for WooCommerce
+*   Removed: the seasonal notice about the premium addons and the data it saved for each user
+*   New: Settings > Tools has the option "Delete all the data of the plugin when it is deleted from the Plugins screen". It is off by default, so settings, logs and email templates are kept as until now. When it is on, deleting the plugin removes its settings, logs, history, email templates, recurring tasks, private folder of temporary files and the data it saved for each user. Imported users are never deleted
+*   Improved: when a batch of an import fails because of a temporary problem of the server (for example a 503 while WordPress installs an automatic update, a 502 or a timeout), the import tries the batch again up to five times, waiting a little longer each time. If the server still does not answer, the import is paused instead of stopped, and the Resume button continues from where it stopped, without importing the same rows twice
+*   Fixed: PHP 8.6 compatibility, the CSV files are read without SplFileObject::fgetcsv(), deprecated in PHP 8.6. The rows read are exactly the same in every PHP version
+*   Fixed: the REST API endpoint that runs the recurring import left a "Cannot modify header information - headers already sent" warning in the debug log when the file had rows to import
+
 = 3.3.4 - 2026-12-19 =
 *   Security: the destination of the "Move the file when the import finishes" option of the recurring import (and of the same step in WP-CLI) must now be a local .csv path. URLs, stream wrappers and any path that does not end in .csv are rejected, both when the settings are saved and right before the file is moved, so values stored by earlier versions are revalidated too. The file is only moved when it is the local file that was imported (inside the allowed folders), never when the import refused the file. If you move processed files to a folder outside the uploads directory, the destination still works as long as it is a local .csv path
 *   Security: the recurring import (WP-Cron, Action Scheduler, the REST endpoint, the "Run now" buttons and WP-CLI cron-run) now always runs as the user who configured it, or as the user selected in its settings, even when the request carries the session of another user. The previous user is restored when the step finishes
@@ -404,8 +425,7 @@ Thank you! A review in wordpress.org helps a lot, and you can also [buy us a cof
 *   Multisite: information about the new Multisite add-on in the import and export screens (with the columns of the last import that were saved for the whole network), in the sidebar, in the documentation and after an import, only for network administrators
 
 = 3.2.1 - 2026-11-20 =
-*   Black Friday notice for the premium addons, shown only from November 27 to November 30, 2026, on the plugin screen and the Plugins page. It can be dismissed and it does not come back
-*   New filter acui_show_black_friday_notice to hide it
+*   Temporary notice about the premium addons, removed in 3.3.5
 
 = 3.2.0 - 2026-11-19 =
 *   New WP-CLI commands: wp acui import, wp acui export, wp acui columns, wp acui history and wp acui cron run

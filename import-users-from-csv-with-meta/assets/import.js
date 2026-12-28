@@ -5,6 +5,9 @@
         this.isPaused = false;
         this.isStopped = false;
         this.nextFormData = null;
+        this.retries = 0;
+        this.retryTimer = null;
+        this.retryDelays = [3, 6, 12, 24, 30];
 
         this.$form.find('.user-importer-progress').val(0);
         this.processStep = this.processStep.bind(this);
@@ -28,6 +31,10 @@
         this.$form.on('click', '#acui_stop_btn', function () {
             if (confirm(acui_import_js_object.stopped + "?")) {
                 self.isStopped = true;
+                if (self.retryTimer) {
+                    clearTimeout(self.retryTimer);
+                    self.retryTimer = null;
+                }
                 if (self.xhr) {
                     self.xhr.abort();
                 }
@@ -53,7 +60,7 @@
         $form.find('.user-importer-controls').show();
         $('#acui_import_log').empty();
         $('#acui_import_results').hide();
-        $('#acui_import_results .acui-done-notice').remove();
+        $('#acui_import_results').find('.acui-done-notice, .acui-orders-notice').remove();
         $('#acui_result_processed').text('0');
         $('#acui_result_created').text('0');
         $('#acui_result_updated').text('0');
@@ -68,6 +75,7 @@
 
         event.data.userImportForm.isStopped = false;
         event.data.userImportForm.isPaused = false;
+        event.data.userImportForm.retries = 0;
         event.data.userImportForm.processStep(formData);
     };
 
@@ -154,6 +162,10 @@
                             $('#acui_import_log').before(response.data.addon_notice);
                         }
 
+                        if (response.data.orders_notice) {
+                            $('#acui_import_log').before(response.data.orders_notice);
+                        }
+
                         if (response.data.recurring_notice) {
                             $('#acui_import_log').before(response.data.recurring_notice);
                         }
@@ -209,11 +221,41 @@
                     $('#uploadfile_btn').prop('disabled', false);
                 }
             }
-        }).fail(function (response) {
-            if ($this.isStopped) return;
+        }).done(function () {
+            $this.retries = 0;
+        }).fail(function (response, textStatus) {
+            if ($this.isStopped || textStatus === 'abort') return;
             window.console.log(response);
-            alert(acui_import_js_object.error_thrown);
-            $('.wrap.acui').removeClass('acui-importing');
+
+            var status = response.status;
+            var transient = status === 0 || textStatus === 'timeout' || [408, 429, 500, 502, 503, 504].indexOf(status) !== -1;
+            var reason = status ? 'HTTP ' + status : acui_import_js_object.no_connection;
+            var $progress = $this.$form.find('.user-importer-progress-value');
+
+            if (!transient) {
+                alert(acui_import_js_object.error_thrown);
+                $('.wrap.acui').removeClass('acui-importing');
+                return;
+            }
+
+            $this.retries = ($this.retries || 0) + 1;
+
+            if ($this.retries > $this.retryDelays.length) {
+                $this.retries = 0;
+                $this.isPaused = true;
+                $this.nextFormData = formData;
+                $this.$form.find('#acui_pause_btn').text(acui_import_js_object.resume).removeClass('button-secondary').addClass('button-primary');
+                $progress.text(acui_import_js_object.retry_failed.replace('%s', reason));
+                return;
+            }
+
+            var delay = $this.retryDelays[$this.retries - 1];
+            $progress.text(acui_import_js_object.retrying.replace('%1$s', reason).replace('%2$d', delay).replace('%3$d', $this.retries).replace('%4$d', $this.retryDelays.length));
+
+            $this.retryTimer = setTimeout(function () {
+                $this.retryTimer = null;
+                $this.processStep(formData);
+            }, delay * 1000);
         });
     };
 

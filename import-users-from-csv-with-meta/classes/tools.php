@@ -3,15 +3,60 @@
 if ( ! defined( 'ABSPATH' ) ) exit; 
 
 class ACUI_Tools{
+    const UNINSTALL_OPTION = 'acui_delete_data_on_uninstall';
+
     function __construct(){
     }
 
     function hooks(){
+        add_action( 'admin_post_acui_save_uninstall_setting', array( $this, 'save_uninstall_setting' ) );
         add_action( 'wp_ajax_acui_delete_attachment', array( $this, 'delete_attachment' ) );
 		add_action( 'wp_ajax_acui_bulk_delete_attachment', array( $this, 'bulk_delete_attachment' ) );
     }
 
+	static function uninstall_setting_gui(){
+		if( !current_user_can( 'manage_options' ) )
+			return;
+
+		$delete_data = get_option( self::UNINSTALL_OPTION ) === 'yes';
+		?>
+		<div class="wrap" style="margin-top:20px;">
+			<h3><?php esc_html_e( 'Plugin data', 'import-users-from-csv-with-meta' ); ?></h3>
+			<?php if( get_transient( 'acui_uninstall_saved_' . get_current_user_id() ) ): ?>
+			<?php delete_transient( 'acui_uninstall_saved_' . get_current_user_id() ); ?>
+			<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Settings saved.', 'import-users-from-csv-with-meta' ); ?></p></div>
+			<?php endif; ?>
+			<form method="POST" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<input type="hidden" name="action" value="acui_save_uninstall_setting" />
+				<?php wp_nonce_field( 'acui_save_uninstall_setting' ); ?>
+				<label for="acui_delete_data_on_uninstall">
+					<input type="checkbox" name="acui_delete_data_on_uninstall" id="acui_delete_data_on_uninstall" value="yes" <?php checked( $delete_data ); ?> />
+					<?php esc_html_e( 'Delete all the data of the plugin when it is deleted from the Plugins screen', 'import-users-from-csv-with-meta' ); ?>
+				</label>
+				<p class="description"><?php esc_html_e( 'Off by default, so your settings, logs and email templates are kept if you delete the plugin and install it again later. When it is on, deleting the plugin removes its settings, logs, history, email templates, recurring tasks, its private folder of temporary files and the data it saved for each user (for example the mark of the users created by an import and the forced password change). The users imported and their data are never deleted. Deactivating the plugin never deletes anything. In a multisite network, each site keeps or deletes its own data.', 'import-users-from-csv-with-meta' ); ?></p>
+				<p><button type="submit" class="button button-secondary"><?php esc_html_e( 'Save', 'import-users-from-csv-with-meta' ); ?></button></p>
+			</form>
+		</div>
+		<?php
+	}
+
+	function save_uninstall_setting(){
+		check_admin_referer( 'acui_save_uninstall_setting' );
+
+		if( !current_user_can( 'manage_options' ) )
+			wp_die( esc_html__( 'You are not allowed to change these settings.', 'import-users-from-csv-with-meta' ) );
+
+		$value = ( isset( $_POST['acui_delete_data_on_uninstall'] ) && sanitize_key( wp_unslash( $_POST['acui_delete_data_on_uninstall'] ) ) === 'yes' ) ? 'yes' : 'no';
+		update_option( self::UNINSTALL_OPTION, $value, false );
+		set_transient( 'acui_uninstall_saved_' . get_current_user_id(), 1, MINUTE_IN_SECONDS );
+
+		wp_safe_redirect( admin_url( 'tools.php?page=acui&tab=tools' ) );
+		exit;
+	}
+
 	static function admin_gui(){
+		self::uninstall_setting_gui();
+
 	    $args_old_csv = array( 'post_type'=> 'attachment', 'post_mime_type' => 'text/csv', 'post_status' => 'inherit', 'posts_per_page' => -1 );
 		$old_csv_files = new WP_Query( $args_old_csv );
 

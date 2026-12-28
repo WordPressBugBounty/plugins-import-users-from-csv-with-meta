@@ -3,7 +3,7 @@
 Plugin Name:	Import and export users and customers
 Plugin URI:		https://www.codection.com
 Description:	Using this plugin you will be able to import and export users or customers choosing many options and interacting with lots of other plugins
-Version:		3.3.4
+Version:		3.3.5
 Author:			codection
 Author URI: 	https://codection.com
 License:     	GPLv2 or later
@@ -14,7 +14,7 @@ Domain Path: /languages
 if ( ! defined( 'ABSPATH' ) ) 
 	exit;
 
-define( 'ACUI_VERSION', '3.3.4' );
+define( 'ACUI_VERSION', '3.3.5' );
 
 if( !defined( 'ACUI_IMPORT_BATCH_SIZE' ) )
 	define( 'ACUI_IMPORT_BATCH_SIZE', 100 );
@@ -31,6 +31,8 @@ class ImportExportUsersCustomers{
 
 		$this->purge_unmasked_logs();
 
+		$this->remove_old_notice_data();
+
 		$this->loader();
 
 		load_plugin_textdomain( 'import-users-from-csv-with-meta', false, plugin_basename( dirname( __FILE__ ) ) . '/languages' );
@@ -45,6 +47,14 @@ class ImportExportUsersCustomers{
 		delete_option( 'acui_cron_log' );
 		delete_transient( 'acui_import_log_accumulate' );
 		update_option( 'acui_logs_masked', '1', true );
+	}
+
+	function remove_old_notice_data(){
+		if( get_option( 'acui_old_notice_data_removed' ) === '1' )
+			return;
+
+		delete_metadata( 'user', 0, 'acui_black_friday_2026', '', true );
+		update_option( 'acui_old_notice_data_removed', '1', true );
 	}
 
 	function loader(){
@@ -188,7 +198,6 @@ class ImportExportUsersCustomers{
 			'acui_actions',
 			'acui_allowmultipleaccounts',
 			'acui_batch_exporter',
-			'acui_black_friday_notice',
 			'acui_buddypress',
 			'acui_cli',
 			'acui_csv_templates',

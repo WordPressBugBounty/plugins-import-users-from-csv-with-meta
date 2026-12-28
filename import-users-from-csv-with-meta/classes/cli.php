@@ -294,7 +294,7 @@ class ACUI_CLI{
 	}
 
 	function count_rows( $file ){
-		$manager = new SplFileObject( $file );
+		$manager = new ACUI_CSV_File( $file );
 		$delimiter = ACUIHelper()->detect_delimiter( $file );
 		$rows = -1;
 
@@ -398,7 +398,7 @@ class ACUI_CLI{
 		$settings = $acui_import->prepare_settings( $form_data );
 		$delimiter = ACUIHelper()->detect_delimiter( $file );
 		$escape = ACUIHelper()->get_csv_escape();
-		$manager = new SplFileObject( $file );
+		$manager = new ACUI_CSV_File( $file );
 		$headers = $manager->fgetcsv( $delimiter, '"', $escape );
 
 		if( ACUI_Wizard::is_blank_row( $headers ) )

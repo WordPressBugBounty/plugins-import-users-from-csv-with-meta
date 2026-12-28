@@ -401,6 +401,47 @@ class ACUI_Helper{
         );
     }
 
+    static function orders_plugin_button( $tab, $mode = '' ){
+        if( !class_exists( 'WooCommerce' ) )
+            return '';
+
+        if( class_exists( 'IEOW_Admin' ) ){
+            if( !current_user_can( IEOW_Admin::capability() ) )
+                return '';
+
+            return '<a href="' . esc_url( IEOW_Admin::url( $tab, $mode === '' ? array() : array( 'mode' => $mode ) ) ) . '" class="button button-primary">' . esc_html__( 'Move the orders', 'import-users-from-csv-with-meta' ) . '</a>';
+        }
+
+        if( !current_user_can( 'install_plugins' ) )
+            return '';
+
+        return '<a href="' . esc_url( admin_url( 'plugin-install.php?tab=plugin-information&plugin=codection-import-and-export-orders-for-woocommerce&TB_iframe=true&width=772&height=700' ) ) . '" class="button button-primary thickbox open-plugin-details-modal">' . esc_html__( 'See the free plugin', 'import-users-from-csv-with-meta' ) . '</a>';
+    }
+
+    static function orders_import_notice( $platform, $results ){
+        if( (int) $results['created'] + (int) $results['updated'] === 0 )
+            return '';
+
+        if( $platform === 'shopify' ){
+            $mode = 'shopify';
+            $text = __( '<strong>Do you want to move the orders of Shopify too?</strong> Export them in Shopify and import that CSV as it is with our free plugin <em>Codection Import and Export Orders for WooCommerce</em>. Each order is linked to its customer by email.', 'import-users-from-csv-with-meta' );
+        }
+        elseif( $platform === 'wordpress' ){
+            $mode = 'migrate';
+            $text = __( '<strong>Do you want to move the WooCommerce orders too?</strong> Export them in the old store and import them here with our free plugin <em>Codection Import and Export Orders for WooCommerce</em>. Each order is linked to its customer, even if the user IDs have changed.', 'import-users-from-csv-with-meta' );
+        }
+        else{
+            return '';
+        }
+
+        $button = self::orders_plugin_button( 'import', $mode );
+
+        if( $button === '' )
+            return '';
+
+        return '<div class="acui-recurring-notice acui-orders-notice"><span class="dashicons dashicons-cart" aria-hidden="true"></span><div class="acui-recurring-notice__text">' . $text . '</div><div class="acui-recurring-notice__actions">' . $button . '</div></div>';
+    }
+
     static function premium_url( $slug, $campaign ){
         $url = empty( $slug ) ? 'https://import-wp.com/' : 'https://import-wp.com/plugins/' . $slug . '/';
 
@@ -677,7 +718,8 @@ class ACUI_Helper{
 
         echo "</tr>\n";
     
-        flush();
+        if( ob_get_level() === 0 )
+            flush();
     }
 
     function print_errors( $errors ){
@@ -922,4 +964,59 @@ class ACUI_Helper{
 
 function ACUIHelper(){
     return ACUI_Helper::instance();
+}
+class ACUI_CSV_File{
+    private $handle;
+    private $empty_row_returned = false;
+
+    function __construct( $path ){
+        $handle = @fopen( $path, 'r' );
+
+        if( $handle === false )
+            throw new RuntimeException( sprintf( 'SplFileObject::__construct(%s): Failed to open stream', $path ) );
+
+        $this->handle = $handle;
+    }
+
+    function __destruct(){
+        if( is_resource( $this->handle ) )
+            fclose( $this->handle );
+    }
+
+    function fgetcsv( $delimiter = ',', $enclosure = '"', $escape = '' ){
+        $was_eof = feof( $this->handle );
+        $row = fgetcsv( $this->handle, 0, $delimiter, $enclosure, $escape );
+
+        if( $row === false && !$was_eof && !$this->empty_row_returned ){
+            $this->empty_row_returned = true;
+            return array( null );
+        }
+
+        return $row;
+    }
+
+    function eof(){
+        return feof( $this->handle );
+    }
+
+    function has_more_content(){
+        $position = ftell( $this->handle );
+        $found = false;
+
+        while( !$found && !feof( $this->handle ) )
+            $found = trim( (string) fread( $this->handle, 8192 ), " \t\r\n\0,;|\"" ) !== '';
+
+        fseek( $this->handle, $position );
+
+        return $found;
+    }
+
+    function fseek( $offset, $whence = SEEK_SET ){
+        $this->empty_row_returned = false;
+        return fseek( $this->handle, $offset, $whence );
+    }
+
+    function ftell(){
+        return ftell( $this->handle );
+    }
 }

@@ -164,6 +164,24 @@ class ACUI_Platforms{
         return '';
     }
 
+    static function detect_file( $file ){
+        $handle = @fopen( $file, 'r' );
+
+        if( !$handle )
+            return '';
+
+        $line = (string) fgets( $handle );
+        fclose( $handle );
+
+        if( strncmp( $line, "\xEF\xBB\xBF", 3 ) === 0 )
+            $line = substr( $line, 3 );
+
+        if( trim( $line ) === '' )
+            return '';
+
+        return self::detect( str_getcsv( trim( $line ), ACUIHelper()->detect_delimiter( $file ), '"', ACUIHelper()->get_csv_escape() ) );
+    }
+
     static function get( $id ){
         $platforms = self::get_platforms();
 

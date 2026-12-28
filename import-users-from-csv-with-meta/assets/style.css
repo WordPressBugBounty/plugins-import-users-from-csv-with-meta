@@ -1331,6 +1331,10 @@ details.acui-log-section[open] > .acui-log-section__summary .acui-log-section__c
     background: #f0f6fc;
 }
 
+.acui .acui-export-migrate-info .acui-orders-notice{
+    margin-top: 12px;
+}
+
 .acui .acui-recurring-notice .acui-recurring-notice__text{
     flex: 1;
     min-width: 260px;
