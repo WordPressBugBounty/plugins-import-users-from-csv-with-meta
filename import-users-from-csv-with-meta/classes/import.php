@@ -14,6 +14,7 @@ class ACUI_Import{
     }
 
     function hooks(){
+        add_action( 'wp_ajax_acui_dismiss_orders_notice', array( 'ACUI_Helper', 'ajax_dismiss_orders_notice' ) );
         add_action( 'wp_ajax_acui_import_users_batch', array( $this, 'ajax_import_users_batch' ) );
         add_action( 'acui_post_import_single_user', array( $this, 'mark_user_as_imported' ), 10, 11 );
         add_action( 'wp_ajax_acui_check_local_path', array( $this, 'ajax_check_local_path' ) );
@@ -147,6 +148,10 @@ class ACUI_Import{
                 ACUI_Exporter::admin_gui();	
             break;
     
+            case 'manage':
+                ACUI_Manage::admin_gui();
+            break;
+
             case 'frontend':
                 ACUI_Frontend::admin_gui_import();
             break;
@@ -214,6 +219,7 @@ class ACUI_Import{
         $all_tabs = array(
             'homepage'        => __( 'Import', 'import-users-from-csv-with-meta' ),
             'export'          => __( 'Export', 'import-users-from-csv-with-meta' ),
+            'manage'          => __( 'Manage users', 'import-users-from-csv-with-meta' ),
             'frontend'        => __( 'Frontend', 'import-users-from-csv-with-meta' ),
             'frontend-export' => __( 'Frontend', 'import-users-from-csv-with-meta' ),
             'cron'            => __( 'Recurring import', 'import-users-from-csv-with-meta' ),
@@ -251,6 +257,11 @@ class ACUI_Import{
             echo "<a class='nav-tab$export_class' href='?page=acui&tab=export'>" . __( 'Export', 'import-users-from-csv-with-meta' ) . "</a>";
         }
 
+        if( ACUI_Manage::current_user_can_manage() ){
+            $manage_class = $current === 'manage' ? ' nav-tab-active' : '';
+            echo "<a class='nav-tab$manage_class' href='?page=acui&tab=manage'>" . esc_html( $all_tabs['manage'] ) . ( ( $current !== 'manage' && ACUI_Whats_New::is_manage_new() ) ? ' <span class="acui-tab-new">' . esc_html__( 'New', 'import-users-from-csv-with-meta' ) . '</span>' : '' ) . "</a>";
+        }
+
         $settings_class = $in_settings ? ' nav-tab-active' : '';
         echo "<a class='nav-tab$settings_class' href='?page=acui&tab=mail-options'>" . __( 'Settings', 'import-users-from-csv-with-meta' ) . "</a>";
 
@@ -269,7 +280,7 @@ class ACUI_Import{
         }
 
         foreach( $all_tabs as $tab => $name ){
-            if( in_array( $tab, $grouped ) || in_array( $tab, array( 'log', 'log-cron', 'log-history', 'doc', 'help' ) ) ) continue;
+            if( in_array( $tab, $grouped ) || in_array( $tab, array( 'log', 'log-cron', 'log-history', 'doc', 'help', 'manage' ) ) ) continue;
             $class  = ( $tab === $current ) ? ' nav-tab-active' : '';
             $href   = apply_filters( 'acui_tab_href', '?page=acui&tab=' . $tab, $tab );
             $target = apply_filters( 'acui_tab_target', '_self', $tab );
@@ -372,6 +383,7 @@ class ACUI_Import{
         switch ( $tab ){
             case 'homepage':
             case 'export':
+            case 'manage':
             case 'frontend':
             case 'frontend-export':
             case 'columns':
@@ -460,11 +472,7 @@ class ACUI_Import{
             $extension = strtolower( pathinfo( (string) wp_parse_url( $path_to_file, PHP_URL_PATH ), PATHINFO_EXTENSION ) );
 
             if( !$is_google_sheet_export_csv && !$this->is_allowed_local_extension( 'file.' . $extension ) ){
-                echo "<p>" . __( 'Error, the file is not a CSV', 'import-users-from-csv-with-meta' ) . "</p>";
-
-                $addon_url = $this->get_file_formats_addon_url( $extension );
-                if( $addon_url )
-                    echo "<p>" . sprintf( __( 'XLSX, XLS, ODS and XML files can be imported with the <a href="%s" target="_blank">File Formats addon</a>.', 'import-users-from-csv-with-meta' ), esc_url( $addon_url ) ) . "</p>";
+                echo "<p>" . esc_html( ACUI_File_Formats::invalid_type_message( $extension ) ) . "</p>";
                 return false;
             }
 
@@ -807,7 +815,22 @@ class ACUI_Import{
                 $result = $this->import_users( $path_to_file, $form_data, $is_cron, $is_frontend );        
         }else{
             $history_name = sanitize_file_name( wp_unslash( $_FILES['uploadfile']['name'] ) );
-            $result = $this->import_users( sanitize_text_field( $_FILES['uploadfile']['tmp_name'] ), $form_data, $is_cron, $is_frontend );
+            $extension = ACUI_File_Formats::get_extension( $history_name );
+            $path_to_file = sanitize_text_field( $_FILES['uploadfile']['tmp_name'] );
+
+            if( ACUI_File_Formats::is_not_csv( $extension ) ){
+                $path_to_file = ACUI_File_Formats::to_csv( $path_to_file, $extension );
+
+                if( $path_to_file === false ){
+                    echo '<p>' . esc_html( $extension === 'xls' ? ACUI_File_Formats::invalid_type_message( $extension ) : ACUI_File_Formats::unreadable_message( $extension ) ) . '</p>';
+                    return;
+                }
+            }
+
+            $result = $this->import_users( $path_to_file, $form_data, $is_cron, $is_frontend );
+
+            if( ACUI_File_Formats::is_not_csv( $extension ) )
+                @unlink( $path_to_file );
         }
 
         if( !$is_cron && is_array( $result ) && !empty( $result['done'] ) )
@@ -1424,15 +1447,7 @@ class ACUI_Import{
                 $original_ext = strtolower( pathinfo( $_FILES['uploadfile']['name'], PATHINFO_EXTENSION ) );
                 $allowed_extensions = apply_filters( 'acui_allowed_upload_extensions', array( 'csv' ) );
                 if( !in_array( $original_ext, $allowed_extensions, true ) ){
-                    $addon_url = $this->get_file_formats_addon_url( $original_ext );
-
-                    if( $addon_url )
-                        wp_send_json_error( array(
-                            'message'   => __( 'Invalid file type. XLSX, XLS, ODS and XML files can be imported with the File Formats addon. Do you want to see it?', 'import-users-from-csv-with-meta' ),
-                            'addon_url' => $addon_url,
-                        ) );
-
-                    wp_send_json_error( array( 'message' => __( 'Invalid file type.', 'import-users-from-csv-with-meta' ) ) );
+                    wp_send_json_error( array( 'message' => ACUI_File_Formats::invalid_type_message( $original_ext ) ) );
                 }
                 $file = ACUI_Private_Files::save_upload( $_FILES['uploadfile'], 'acui-import-' . get_current_user_id() . '-' . ACUI_Private_Files::random_token() . '.' . $original_ext );
                 if( is_wp_error( $file ) )
@@ -1475,12 +1490,14 @@ class ACUI_Import{
         // If it's step 1, we also need to get total rows
         $total_rows = 0;
         if( $step == 1 ){
-            $handle = fopen( $file, "r" );
-            while( !feof( $handle ) ){
+            $handle = @fopen( ACUI_File_Formats::readable_for_import( $file, $form_data, $this->get_batch_state_key() ), "r" );
+            while( $handle && !feof( $handle ) ){
                 fgets( $handle );
                 $total_rows++;
             }
-            fclose( $handle );
+
+            if( $handle )
+                fclose( $handle );
             // Subtract header row
             $total_rows = max( 0, $total_rows - 1 );
             set_transient( 'acui_import_total_rows_u' . get_current_user_id(), $total_rows, HOUR_IN_SECONDS );
@@ -1648,13 +1665,6 @@ class ACUI_Import{
         return '<div class="acui-recurring-notice"><span class="dashicons dashicons-update" aria-hidden="true"></span><div class="acui-recurring-notice__text">' . $text . '</div><div class="acui-recurring-notice__actions">' . $button . '</div></div>';
     }
 
-    function get_file_formats_addon_url( $extension ){
-        if( defined( 'ACUI_FFA_VERSION' ) ||!in_array( strtolower( $extension ), array( 'xlsx', 'xls', 'ods', 'xml' ), true ) )
-            return '';
-
-        return ACUIHelper()->premium_url( 'file-formats-addon', 'import-error-file-type' );
-    }
-
     function get_batch_state_key(){
         return 'acui_batch_state' . ( $this->session_id ? '_' . $this->session_id : '' );
     }
@@ -1732,6 +1742,20 @@ class ACUI_Import{
         $row = $initial_row;
         $limit = ($time_per_step > 0 && $time_per_step <= 100) ? ACUI_IMPORT_BATCH_SIZE : 0;
 
+        $source_extension = ACUI_File_Formats::get_extension( $file );
+        $readable = ACUI_File_Formats::readable_for_import( $file, $form_data, ( $is_batch || $is_cron ) ? $this->get_batch_state_key() : '' );
+
+        if( $readable === $file && ACUI_File_Formats::is_not_csv( $source_extension ) ){
+            $message = ACUI_File_Formats::unreadable_message( $source_extension );
+            $errors_totals = array( 'notices' => 0, 'warnings' => 0, 'errors' => 0 );
+            $errors = array( ACUIHelper()->new_error( 1, $message ) );
+
+            echo '<div class="wrap"><p>' . esc_html( $message ) . '</p></div>';
+
+            return array( 'row' => $row, 'done' => true, 'aborted' => true, 'results' => array( 'created' => 0, 'updated' => 0, 'deleted' => 0, 'ignored' => 0 ), 'errors_count' => 1 );
+        }
+
+        $file = $readable;
         $settings = $this->prepare_settings( $form_data );
 
         $detect_line_endings = $this->has_only_cr_line_endings( $file );
@@ -1817,7 +1841,6 @@ class ACUI_Import{
             ACUIHelper()->print_table_header_footer( $headers, false );
         }
 
-        $file = apply_filters( 'acui_import_file_path', $file, $form_data );
         $delimiter = ACUIHelper()->detect_delimiter( $file );
         $manager = new ACUI_CSV_File( $file );
         if( $resume_offset > 0 )
@@ -1835,6 +1858,8 @@ class ACUI_Import{
             }
             unset( $header_manager );
         }
+
+        $unescape = null;
 
         while( $data = $manager->fgetcsv( $delimiter, '"', ACUIHelper()->get_csv_escape() ) ):
             $row++;
@@ -1861,6 +1886,12 @@ class ACUI_Import{
                     break;
             }
             else{
+                if( $unescape === null )
+                    $unescape = ACUI_Platforms::detect( (array) $headers ) === 'wordpress';
+
+                if( $unescape )
+                    $data = array_map( array( 'ACUI_Wizard', 'unescape_formula' ), $data );
+
                 $this->prepare_array_of_data( $data );
 
                 if( count( $data ) != $columns ):
@@ -2072,6 +2103,9 @@ class ACUI_Import{
                 do_action( 'acui_after_import_users', $users_created, $users_updated, $users_deleted, $users_ignored );
 
         }
+
+        unset( $manager, $header_manager );
+        ACUI_File_Formats::delete_converted();
 
         echo '</div>';
 

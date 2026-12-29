@@ -76,7 +76,7 @@ class ACUI_Wizard{
                 'enter_path' => __( 'Please enter a path to the file', 'import-users-from-csv-with-meta' ),
                 'analyzing' => __( 'Reading your file…', 'import-users-from-csv-with-meta' ),
                 'continue' => __( 'Continue', 'import-users-from-csv-with-meta' ),
-                'error_thrown' => __( 'The file could not be read. Please check that it is a valid CSV and try again.', 'import-users-from-csv-with-meta' ),
+                'error_thrown' => __( 'The file could not be read. Please check that it is a valid Excel, CSV, ODS or XML file and try again.', 'import-users-from-csv-with-meta' ),
                 'other' => __( 'Other', 'import-users-from-csv-with-meta' ),
                 'custom_field' => __( 'Custom field or add-on column', 'import-users-from-csv-with-meta' ),
                 'skip' => __( 'Don\'t import', 'import-users-from-csv-with-meta' ),
@@ -90,6 +90,8 @@ class ACUI_Wizard{
                 'ignored' => __( 'Ignored', 'import-users-from-csv-with-meta' ),
                 'empty_header' => __( '(no name)', 'import-users-from-csv-with-meta' ),
                 'no_values' => __( 'empty in the first rows', 'import-users-from-csv-with-meta' ),
+                /* translators: 1: file name, 2: number of rows, 3: number of columns */
+                'file_facts_sheet' => __( '%1$s: %2$s rows, %3$s columns', 'import-users-from-csv-with-meta' ),
                 /* translators: 1: file name, 2: number of rows, 3: number of columns, 4: delimiter, 5: character encoding */
                 'file_facts' => __( '%1$s: %2$s rows, %3$s columns, delimiter "%4$s", encoding %5$s', 'import-users-from-csv-with-meta' ),
                 'need_email' => __( 'Choose which column holds the email. It is required to create users.', 'import-users-from-csv-with-meta' ),
@@ -473,15 +475,7 @@ class ACUI_Wizard{
             $allowed_extensions = apply_filters( 'acui_allowed_upload_extensions', array( 'csv' ) );
 
             if( !in_array( $extension, $allowed_extensions, true ) ){
-                $addon_url = $acui_import->get_file_formats_addon_url( $extension );
-
-                if( $addon_url )
-                    wp_send_json_error( array(
-                        'message' => __( 'Invalid file type. XLSX, XLS, ODS and XML files can be imported with the File Formats addon. Do you want to see it?', 'import-users-from-csv-with-meta' ),
-                        'addon_url' => $addon_url,
-                    ) );
-
-                wp_send_json_error( array( 'message' => __( 'Invalid file type.', 'import-users-from-csv-with-meta' ) ) );
+                wp_send_json_error( array( 'message' => ACUI_File_Formats::invalid_type_message( $extension ) ) );
             }
 
             $file = ACUI_Private_Files::save_upload( $_FILES['uploadfile'], 'acui-import-' . get_current_user_id() . '-' . ACUI_Private_Files::random_token() . '.' . $extension );
@@ -520,14 +514,11 @@ class ACUI_Wizard{
 
         $readable_extension = strtolower( pathinfo( $file, PATHINFO_EXTENSION ) );
 
-        if( $readable === $file && in_array( $readable_extension, array( 'xlsx', 'xls', 'ods', 'odf', 'xml' ), true ) ){
+        if( $readable === $file && ACUI_File_Formats::is_not_csv( $readable_extension ) ){
             foreach( $delete as $path )
                 @unlink( $path );
 
-            if( $readable_extension === 'xml' )
-                wp_send_json_error( array( 'message' => __( 'The XML file could not be read. Check that it is a valid XML file with one element for each user, or save it as CSV and try again.', 'import-users-from-csv-with-meta' ) ) );
-
-            wp_send_json_error( array( 'message' => __( 'The spreadsheet could not be read. Check that it is not damaged or protected with a password, or save it as CSV and try again.', 'import-users-from-csv-with-meta' ) ) );
+            wp_send_json_error( array( 'message' => ACUI_File_Formats::unreadable_message( $readable_extension ) ) );
         }
 
         if( $readable !== $file )
@@ -1018,6 +1009,10 @@ class ACUI_Wizard{
             return new WP_Error( 'acui_mapped_missing', sprintf( __( 'These columns of the mapping are not in the file: %s', 'import-users-from-csv-with-meta' ), implode( ', ', $converted['missing'] ) ) );
 
         $state = array( 'path' => $path, 'delimiter' => $analysis['delimiter'], 'encoding' => $analysis['encoding'], 'columns' => count( $analysis['headers'] ) );
+
+        if( ACUI_Platforms::detect( $analysis['headers'] ) === 'wordpress' )
+            $state['platform'] = 'wordpress';
+
         $mapping = self::get_mapping( $converted['data'], $state );
 
         if( is_wp_error( $mapping ) )

@@ -147,7 +147,7 @@ class ACUI_Platforms{
     }
 
     static function key( $header ){
-        return strtolower( trim( preg_replace( '/\s+/', ' ', (string) $header ) ) );
+        return strtolower( trim( preg_replace( array( '/^\xEF\xBB\xBF/', '/\s+/' ), array( '', ' ' ), (string) $header ) ) );
     }
 
     static function detect( $headers ){

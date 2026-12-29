@@ -434,12 +434,31 @@ class ACUI_Helper{
             return '';
         }
 
-        $button = self::orders_plugin_button( 'import', $mode );
+        $button = self::orders_notice_dismissed() ? '' : self::orders_plugin_button( 'import', $mode );
 
         if( $button === '' )
             return '';
 
-        return '<div class="acui-recurring-notice acui-orders-notice"><span class="dashicons dashicons-cart" aria-hidden="true"></span><div class="acui-recurring-notice__text">' . $text . '</div><div class="acui-recurring-notice__actions">' . $button . '</div></div>';
+        return '<div class="acui-recurring-notice acui-orders-notice"><span class="dashicons dashicons-cart" aria-hidden="true"></span><div class="acui-recurring-notice__text">' . $text . '</div><div class="acui-recurring-notice__actions">' . $button . '</div>' . self::orders_notice_close() . '</div>';
+    }
+
+    static function orders_notice_dismissed(){
+        return time() < (int) get_user_meta( get_current_user_id(), 'acui_orders_notice_hidden_until', true );
+    }
+
+    static function orders_notice_close(){
+        return '<button type="button" class="acui-orders-notice__close" data-nonce="' . esc_attr( wp_create_nonce( 'acui_orders_notice' ) ) . '"><span class="dashicons dashicons-no-alt" aria-hidden="true"></span><span class="screen-reader-text">' . esc_html__( 'Dismiss this notice.', 'import-users-from-csv-with-meta' ) . '</span></button>';
+    }
+
+    static function ajax_dismiss_orders_notice(){
+        check_ajax_referer( 'acui_orders_notice', 'security' );
+
+        if( !current_user_can( apply_filters( 'acui_capability', 'create_users' ) ) && !current_user_can( apply_filters( 'acui_export_capability', 'edit_users' ) ) )
+            wp_send_json_error();
+
+        update_user_meta( get_current_user_id(), 'acui_orders_notice_hidden_until', time() + YEAR_IN_SECONDS );
+
+        wp_send_json_success();
     }
 
     static function premium_url( $slug, $campaign ){
@@ -811,9 +830,9 @@ class ACUI_Helper{
         $problems = implode( ' ' . __( 'and', 'import-users-from-csv-with-meta' ) . ' ', $problems );
 
         if( $skipped['action'] === 'delete' )
-            return sprintf( __( 'Users not present in the CSV have not been deleted because the import had %s. To avoid removing users by mistake, nobody is deleted when there are errors or warnings. Fix the rows listed in the issues and import again.', 'import-users-from-csv-with-meta' ), $problems );
+            return sprintf( __( 'Users not present in the file have not been deleted because the import had %s. To avoid removing users by mistake, nobody is deleted when there are errors or warnings. Fix the rows listed in the issues and import again.', 'import-users-from-csv-with-meta' ), $problems );
 
-        return sprintf( __( 'Users not present in the CSV have not had their role changed because the import had %s. To avoid changing users by mistake, no role is changed when there are errors or warnings. Fix the rows listed in the issues and import again.', 'import-users-from-csv-with-meta' ), $problems );
+        return sprintf( __( 'Users not present in the file have not had their role changed because the import had %s. To avoid changing users by mistake, no role is changed when there are errors or warnings. Fix the rows listed in the issues and import again.', 'import-users-from-csv-with-meta' ), $problems );
     }
 
     function not_present_skipped_lines( $skipped, $limit = 10 ){

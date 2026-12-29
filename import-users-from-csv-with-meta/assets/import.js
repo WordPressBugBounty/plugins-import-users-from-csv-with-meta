@@ -209,12 +209,6 @@
 
                         $this.processStep(nextFormData);
                     }
-                } else if (response.data.addon_url) {
-                    if (confirm(response.data.message)) {
-                        window.open(response.data.addon_url, '_blank');
-                    }
-                    $('.wrap.acui').removeClass('acui-importing');
-                    $('#uploadfile_btn').prop('disabled', false);
                 } else {
                     alert(response.data.message);
                     $('.wrap.acui').removeClass('acui-importing');
@@ -266,6 +260,19 @@
             action: 'acui_review_notice',
             security: acui_import_js_object.review_nonce,
             answer: $(this).data('acui-review')
+        });
+
+        $notice.slideUp('fast', function () {
+            $notice.remove();
+        });
+    });
+
+    $(document).on('click', '.acui-orders-notice__close', function () {
+        var $notice = $(this).closest('.acui-orders-notice');
+
+        $.post(ajaxurl, {
+            action: 'acui_dismiss_orders_notice',
+            security: $(this).data('nonce')
         });
 
         $notice.slideUp('fast', function () {

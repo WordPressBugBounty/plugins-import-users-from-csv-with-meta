@@ -40,5 +40,6 @@ class ACUI_Help{
     </div>
 </div>
 		<?php
+		do_action( 'acui_help_end' );
 	}
 }

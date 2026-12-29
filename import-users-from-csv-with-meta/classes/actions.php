@@ -13,7 +13,7 @@ class ACUI_Actions{
 	function hooks(){
 		add_filter( 'acui_restricted_fields', array( $this, 'restricted_fields' ) );
 		add_filter( 'acui_forbidden_meta_fields', array( $this, 'restricted_fields' ) );
-		add_action( 'acui_documentation_after_plugins_activated', array( $this, 'documentation' ) );
+		add_filter( 'acui_documentation_sections', array( $this, 'documentation' ) );
 
 		foreach( $this->registered as $registered_action ){
 			add_action( 'acui_action_' . $registered_action, array( $this, $registered_action ), 10, 6 );
@@ -67,17 +67,15 @@ class ACUI_Actions{
 		return in_array( $this->remove_prefix( $header ), $this->registered );
 	}
 
-	function documentation(){
-		?>
-		<tr valign="top">
-			<th scope="row"><?php _e( 'Actions', 'import-users-from-csv-with-meta' ); ?></th>
-			<td><?php _e( 'You can do some actions while you are importing. You have to name the column as indicated below and follow the instructions:', 'import-users-from-csv-with-meta' ); ?>
-			<ul style="list-style:disc outside none;margin-left:2em;">
-					<li><strong>#action_assign_post</strong>: <?php _e( 'Within each cell, you must indicate the post_id that will be assigned to this user. You can use a list, separating each ID with commas. The post can be of any post type.', 'import-users-from-csv-with-meta' ); ?></li>
-				</ul>
-			</td>
-		</tr>
-		<?php
+	function documentation( $sections ){
+		$sections[] = array(
+			'id' => 'actions',
+			'group' => 'columns',
+			'title' => __( 'Assign posts to a user', 'import-users-from-csv-with-meta' ),
+			'content' => '<p>' . __( 'Use a column called <code>#action_assign_post</code> with the ID of the posts, pages or products that will belong to the user. Separate several IDs with commas.', 'import-users-from-csv-with-meta' ) . '</p>',
+		);
+
+		return $sections;
 	}
 
 	function assign_post( $user_id, $role, $data_cell, $form_data, $is_frontend, $is_cron ){

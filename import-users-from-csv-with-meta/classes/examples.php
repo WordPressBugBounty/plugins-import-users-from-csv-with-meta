@@ -27,11 +27,13 @@ class ACUI_Examples{
     }
 
     static function get_examples(){
+        $xlsx = class_exists( 'ZipArchive' ) && class_exists( 'XMLReader' );
         $examples = array(
             'spreadsheet' => array(
                 'title' => __( 'Users from a spreadsheet', 'import-users-from-csv-with-meta' ),
                 'description' => __( 'Columns with any name ("Email", "First name", "Company"...) and one row with a wrong email, to see how the preview catches it.', 'import-users-from-csv-with-meta' ),
-                'filename' => 'example-spreadsheet-users.csv',
+                'filename' => $xlsx ? 'example-spreadsheet-users.xlsx' : 'example-spreadsheet-users.csv',
+                'tag' => $xlsx ? 'Excel (XLSX)' : 'CSV',
                 'build' => array( __CLASS__, 'build_spreadsheet' ),
             ),
         );
@@ -54,7 +56,7 @@ class ACUI_Examples{
         );
 
         $examples['excel'] = array(
-            'title' => __( 'Excel file in another language', 'import-users-from-csv-with-meta' ),
+            'title' => __( 'CSV in another language', 'import-users-from-csv-with-meta' ),
             'description' => __( 'Saved by Excel in Spanish: separated by semicolons, Windows-1252 encoding and headers like "Correo electrónico". Detected automatically.', 'import-users-from-csv-with-meta' ),
             'filename' => 'example-excel-spanish.csv',
             'build' => array( __CLASS__, 'build_excel' ),
@@ -199,6 +201,10 @@ class ACUI_Examples{
         return self::to_csv( $rows );
     }
 
+    static function get_extension( $example ){
+        return strtolower( pathinfo( (string) $example['filename'], PATHINFO_EXTENSION ) ) === 'xlsx' ? 'xlsx' : 'csv';
+    }
+
     static function get_content( $id ){
         $examples = self::get_examples();
 
@@ -207,7 +213,10 @@ class ACUI_Examples{
 
         $content = call_user_func( $examples[ $id ]['build'] );
 
-        return is_string( $content ) && $content !== '' ? $content : false;
+        if( !is_string( $content ) || $content === '' )
+            return false;
+
+        return self::get_extension( $examples[ $id ] ) === 'xlsx' ? ACUI_File_Formats::csv_to_xlsx( $content ) : $content;
     }
 
     static function write( $id ){
@@ -216,7 +225,8 @@ class ACUI_Examples{
         if( $content === false )
             return new WP_Error( 'acui_example_missing', __( 'This example does not exist.', 'import-users-from-csv-with-meta' ) );
 
-        $path = ACUI_Private_Files::get_path( 'acui-example-' . get_current_user_id() . '-' . ACUI_Private_Files::random_token() . '.csv' );
+        $examples = self::get_examples();
+        $path = ACUI_Private_Files::get_path( 'acui-example-' . get_current_user_id() . '-' . ACUI_Private_Files::random_token() . '.' . self::get_extension( $examples[ $id ] ) );
 
         if( @file_put_contents( $path, $content ) === false )
             return new WP_Error( 'acui_example_not_saved', ACUI_Private_Files::save_error( $path ) );
@@ -242,7 +252,7 @@ class ACUI_Examples{
             wp_die( __( 'This example does not exist.', 'import-users-from-csv-with-meta' ) );
 
         nocache_headers();
-        header( 'Content-Type: text/csv' );
+        header( 'Content-Type: ' . ( self::get_extension( $examples[ $id ] ) === 'xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'text/csv' ) );
         header( 'Content-Disposition: attachment; filename="' . sanitize_file_name( $examples[ $id ]['filename'] ) . '"' );
         echo $content;
         exit;

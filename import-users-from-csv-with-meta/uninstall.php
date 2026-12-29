@@ -101,8 +101,10 @@ if( is_multisite() ){
 		restore_current_blog();
 	}
 
-	if( $acui_uninstall_user_meta )
+	if( $acui_uninstall_user_meta ){
 		acui_uninstall_user_meta();
+		delete_site_option( 'acui_first_version' );
+	}
 }
 elseif( acui_uninstall_wants_delete() ){
 	acui_uninstall_site();

@@ -209,12 +209,12 @@ class ACUI_Frontend{
 				</tbody>
 			</table>
 
-			<h2><?php _e( 'Users not present in CSV file', 'import-users-from-csv-with-meta'); ?></h2>
+			<h2><?php _e( 'Users not present in the file', 'import-users-from-csv-with-meta'); ?></h2>
 			<table class="form-table">
 				<tbody>
 
 				<tr class="form-field form-required">
-					<th scope="row"><label for="delete_users_frontend"><?php _e( 'Delete users that are not present in the CSV?', 'import-users-from-csv-with-meta' ); ?></label></th>
+					<th scope="row"><label for="delete_users_frontend"><?php _e( 'Delete users that are not present in the file?', 'import-users-from-csv-with-meta' ); ?></label></th>
 					<td>
 						<div style="float:left; margin-top: 10px;">
 							<?php ACUIHTML()->checkbox( array( 'name' => 'delete_users_frontend', 'compare_value' => $delete_users_frontend ) ); ?>
@@ -233,7 +233,7 @@ class ACUI_Frontend{
 				</tr>
 
 				<tr class="form-field form-required">
-					<th scope="row"><label for="change_role_not_present_frontend"><?php _e( 'Change role of users that are not present in the CSV?', 'import-users-from-csv-with-meta' ); ?></label></th>
+					<th scope="row"><label for="change_role_not_present_frontend"><?php _e( 'Change role of users that are not present in the file?', 'import-users-from-csv-with-meta' ); ?></label></th>
 					<td>
 						<div style="float:left; margin-top: 10px;">
 							<?php ACUIHTML()->checkbox( array( 'name' => 'change_role_not_present_frontend', 'compare_value' => $change_role_not_present_frontend ) ); ?>
@@ -246,7 +246,7 @@ class ACUI_Frontend{
 								'show_option_all' => false,
 								'show_option_none' => false,
 							)); ?>
-							<p class="description"><?php _e( 'After importing users from a CSV, users not present in the CSV can have their roles changed to a different role.', 'import-users-from-csv-with-meta' ); ?></p>
+							<p class="description"><?php _e( 'After importing users from a file, users not present in it can have their roles changed to a different role.', 'import-users-from-csv-with-meta' ); ?></p>
 						</div>
 					</td>
 				</tr>
@@ -355,7 +355,7 @@ class ACUI_Frontend{
 
 			<tr class="form-field">
 				<th scope="row"><label for=""><?php _e( 'Attribute format', 'import-users-from-csv-with-meta' ); ?></label></th>
-				<td><?php _e( 'You can use format attribute to choose the file format, allowed values are:', 'import-users-from-csv-with-meta' ); ?> <?php echo esc_html( strtoupper( implode( ', ', array_keys( ACUI_Batch_Exporter::get_formats() ) ) ) ); ?><?php if( count( ACUI_Batch_Exporter::get_formats() ) < 2 ): ?> (<?php printf( __( 'XLSX, ODS and XML with the <a href="%s" target="_blank">File Formats addon</a>', 'import-users-from-csv-with-meta' ), esc_url( ACUIHelper()->premium_url( 'file-formats-addon', 'export-shortcode-format' ) ) ); ?>)<?php endif; ?> <pre>[export-users format="xlsx"]</pre>
+				<td><?php _e( 'You can use format attribute to choose the file format, allowed values are:', 'import-users-from-csv-with-meta' ); ?> <?php echo esc_html( strtoupper( implode( ', ', array_keys( ACUI_Batch_Exporter::get_formats() ) ) ) ); ?> <pre>[export-users format="xlsx"]</pre>
 				</td>
 			</tr>
 
@@ -521,9 +521,9 @@ class ACUI_Frontend{
 		<form method="POST" enctype="multipart/form-data" action="" accept-charset="utf-8" class="acui_frontend_form">
             <?php do_action( 'acui_frontend_import_before_input_file' ); ?>
 
-			<label><?php _e( 'CSV file <span class="description">(required)</span>', 'import-users-from-csv-with-meta' ); ?></label></th>
+			<label><?php _e( 'File (CSV, XLSX, ODS or XML) <span class="description">(required)</span>', 'import-users-from-csv-with-meta' ); ?></label></th>
 			<input class="acui_frontend_file_button" type="button" onclick="document.getElementById('uploadfile').click();" value="<?php echo apply_filters( 'acui_import_shortcode_file_button_text', __( 'Choose file', 'import-users-from-csv-with-meta' ) ); ?>">
-            <input class="acui_frontend_file" type="file" name="uploadfile" id="uploadfile" class="uploadfile" style="display:none;" onchange="document.getElementById('acui_frontend_selected_file').innerHTML=this.value.replace(/C:\\fakepath\\/i, '');"/>
+            <input class="acui_frontend_file" type="file" name="uploadfile" id="uploadfile" class="uploadfile" accept=".csv,.xlsx,.ods,.xml" style="display:none;" onchange="document.getElementById('acui_frontend_selected_file').innerHTML=this.value.replace(/C:\\fakepath\\/i, '');"/>
 			<label id="acui_frontend_selected_file"><?php _e( 'No file selected', 'import-users-from-csv-with-meta' ) ?></label>
 
             <?php do_action( 'acui_frontend_import_after_input_file' ); ?>

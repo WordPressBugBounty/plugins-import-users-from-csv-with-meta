@@ -4,98 +4,151 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 class ACUI_Doc{
 
+	static function get_groups(){
+		return array(
+			'start' => __( 'Getting started', 'import-users-from-csv-with-meta' ),
+			'columns' => __( 'Columns of the file', 'import-users-from-csv-with-meta' ),
+			'plugins' => __( 'Your plugins', 'import-users-from-csv-with-meta' ),
+			'features' => __( 'Beyond importing', 'import-users-from-csv-with-meta' ),
+			'developers' => __( 'For developers', 'import-users-from-csv-with-meta' ),
+			'help' => __( 'Help', 'import-users-from-csv-with-meta' ),
+		);
+	}
+
 	static function get_sections(){
 		$sections = array(
 			array(
 				'id'      => 'example',
-				'title'   => __( 'Example', 'import-users-from-csv-with-meta' ),
+				'group'   => 'start',
+				'title'   => __( 'Import your users in four steps', 'import-users-from-csv-with-meta' ),
 				'content' => self::section_example(),
 			),
 			array(
+				'id'      => 'file',
+				'group'   => 'start',
+				'title'   => __( 'Prepare your file', 'import-users-from-csv-with-meta' ),
+				'content' => self::section_file(),
+			),
+			array(
+				'id'      => 'formats',
+				'group'   => 'start',
+				'title'   => __( 'File formats', 'import-users-from-csv-with-meta' ),
+				'content' => self::section_formats(),
+			),
+			array(
+				'id'      => 'existing',
+				'group'   => 'start',
+				'title'   => __( 'Users who already exist', 'import-users-from-csv-with-meta' ),
+				'content' => self::section_existing(),
+			),
+			array(
 				'id'      => 'columns',
-				'title'   => __( 'Columns position', 'import-users-from-csv-with-meta' ),
+				'group'   => 'columns',
+				'title'   => __( 'All the columns you can use', 'import-users-from-csv-with-meta' ),
 				'content' => self::section_columns(),
 			),
 			array(
-				'id'      => 'id',
-				'title'   => __( 'id (column id)', 'import-users-from-csv-with-meta' ),
-				'content' => self::section_id(),
-			),
-			array(
 				'id'      => 'passwords',
-				'title'   => __( 'Passwords (column password and user_pass)', 'import-users-from-csv-with-meta' ),
+				'group'   => 'columns',
+				'title'   => __( 'Passwords', 'import-users-from-csv-with-meta' ),
 				'content' => self::section_passwords(),
 			),
 			array(
 				'id'      => 'roles',
-				'title'   => __( 'Roles (column role)', 'import-users-from-csv-with-meta' ),
+				'group'   => 'columns',
+				'title'   => __( 'Roles', 'import-users-from-csv-with-meta' ),
 				'content' => self::section_roles(),
 			),
 			array(
-				'id'      => 'serialized',
-				'title'   => __( 'Serialized data', 'import-users-from-csv-with-meta' ),
-				'content' => self::section_serialized(),
+				'id'      => 'id',
+				'group'   => 'columns',
+				'title'   => __( 'User ID', 'import-users-from-csv-with-meta' ),
+				'content' => self::section_id(),
 			),
 			array(
 				'id'      => 'lists',
-				'title'   => __( 'Lists', 'import-users-from-csv-with-meta' ),
+				'group'   => 'columns',
+				'title'   => __( 'Several values in one cell', 'import-users-from-csv-with-meta' ),
 				'content' => self::section_lists(),
 			),
 			array(
-				'id'      => 'arrays',
-				'title'   => __( 'Arrays with string keys', 'import-users-from-csv-with-meta' ),
-				'content' => self::section_arrays(),
+				'id'      => 'manage',
+				'group'   => 'features',
+				'title'   => __( 'Edit your users in a spreadsheet', 'import-users-from-csv-with-meta' ),
+				'content' => self::section_manage(),
+			),
+			array(
+				'id'      => 'export',
+				'group'   => 'features',
+				'title'   => __( 'Export and move users to another site', 'import-users-from-csv-with-meta' ),
+				'content' => self::section_export(),
+			),
+			array(
+				'id'      => 'cron',
+				'group'   => 'features',
+				'title'   => __( 'Recurring import', 'import-users-from-csv-with-meta' ),
+				'content' => self::section_cron(),
 			),
 			array(
 				'id'      => 'force_user_reset_password',
+				'group'   => 'features',
 				'title'   => __( 'Force users to reset their passwords', 'import-users-from-csv-with-meta' ),
 				'content' => self::section_force_reset_password(),
 			),
 			array(
-				'id'      => 'wp_profile',
-				'title'   => __( 'WordPress default profile data', 'import-users-from-csv-with-meta' ),
-				'content' => self::section_wp_profile(),
-			),
-			array(
-				'id'      => 'cron',
-				'title'   => __( 'Cron', 'import-users-from-csv-with-meta' ),
-				'content' => self::section_cron(),
-			),
-			array(
 				'id'      => 'wp_cli',
+				'group'   => 'developers',
 				'title'   => __( 'WP-CLI (command line)', 'import-users-from-csv-with-meta' ),
 				'content' => self::section_wp_cli(),
 			),
+			array(
+				'id'      => 'hooks',
+				'group'   => 'developers',
+				'title'   => __( 'Hooks', 'import-users-from-csv-with-meta' ),
+				'content' => self::section_hooks(),
+			),
+			array(
+				'id'      => 'problems',
+				'group'   => 'help',
+				'title'   => __( 'Common problems', 'import-users-from-csv-with-meta' ),
+				'content' => self::section_problems(),
+			),
+			array(
+				'id'      => 'support',
+				'group'   => 'help',
+				'title'   => __( 'Any question about it?', 'import-users-from-csv-with-meta' ),
+				'content' => self::section_support(),
+			),
 		);
 
-		$sections = apply_filters( 'acui_documentation_sections', $sections );
+		$hidden = array();
 
-		// backward compat: addons that used do_action('acui_documentation_after_plugins_activated')
-		// to output raw <tr> rows should migrate to the acui_documentation_sections filter.
-		// We keep the action alive inside a dedicated row so nothing breaks.
+		if( !ACUI_Manage::current_user_can_manage() )
+			$hidden[] = 'manage';
+
+		if( !ACUI_Import::current_user_can_export() )
+			$hidden[] = 'export';
+
+		$sections = array_filter( $sections, function( $section ) use ( $hidden ){
+			return !in_array( $section['id'], $hidden, true );
+		} );
+
+		$sections = apply_filters( 'acui_documentation_sections', array_values( $sections ) );
+
 		if( has_action( 'acui_documentation_after_plugins_activated' ) ){
 			ob_start();
 			do_action( 'acui_documentation_after_plugins_activated' );
-			$legacy_html = ob_get_clean();
-			if( $legacy_html ){
+			$legacy_html = trim( ob_get_clean() );
+
+			if( $legacy_html !== '' ){
 				$sections[] = array(
 					'id'      => '_legacy_addons',
+					'group'   => 'plugins',
 					'title'   => '',
 					'content' => $legacy_html,
 				);
 			}
 		}
-
-		$sections[] = array(
-			'id'      => 'hooks',
-			'title'   => __( 'Hooks', 'import-users-from-csv-with-meta' ),
-			'content' => self::section_hooks(),
-		);
-		$sections[] = array(
-			'id'      => 'support',
-			'title'   => __( 'Any question about it?', 'import-users-from-csv-with-meta' ),
-			'content' => self::section_support(),
-		);
 
 		return $sections;
 	}
@@ -108,159 +161,304 @@ class ACUI_Doc{
 		return null;
 	}
 
+	static function get_grouped_sections(){
+		$grouped = array_fill_keys( array_keys( self::get_groups() ), array() );
+
+		foreach( self::get_sections() as $section ){
+			$group = isset( $section['group'] ) && isset( $grouped[ $section['group'] ] ) ? $section['group'] : 'plugins';
+			$grouped[ $group ][] = $section;
+		}
+
+		return array_filter( $grouped );
+	}
+
+	static function enqueue(){
+		wp_enqueue_script( 'acui-doc', plugins_url( 'assets/doc.js', dirname( __FILE__ ) ), array( 'jquery' ), filemtime( plugin_dir_path( dirname( __FILE__ ) ) . 'assets/doc.js' ), true );
+		wp_localize_script( 'acui-doc', 'acui_doc', array(
+			'security' => wp_create_nonce( 'codection-security' ),
+			'copied' => __( 'Copied', 'import-users-from-csv-with-meta' ),
+			'confirm' => __( 'Are you sure?', 'import-users-from-csv-with-meta' ),
+			'error' => __( 'The task could not be done. Reload the page and try again.', 'import-users-from-csv-with-meta' ),
+			/* translators: %s: number of users */
+			'done' => __( 'Done. Users who no longer have to change their password: %s', 'import-users-from-csv-with-meta' ),
+		) );
+	}
+
 	static function message(){
+		self::enqueue();
+
+		$groups = self::get_groups();
+		$grouped = self::get_grouped_sections();
 		?>
-		<h3><?php _e( 'Documentation', 'import-users-from-csv-with-meta' ); ?></h3>
-		<table class="form-table">
-			<tbody>
-				<?php foreach( self::get_sections() as $section ): ?>
-				<tr valign="top" id="<?php echo esc_attr( $section['id'] ); ?>">
-					<th scope="row"><?php echo $section['title']; ?></th>
-					<td><?php echo $section['content']; ?></td>
-				</tr>
-				<?php endforeach; ?>
-			</tbody>
-		</table>
-		<br/>
-		<div style="width:775px;margin:0 auto"><img src="<?php echo esc_url( plugins_url( 'csv_example.png', dirname( __FILE__ ) ) ); ?>"/></div>
+		<div class="acui-doc">
+			<div class="acui-doc__header">
+				<h2><?php _e( 'Documentation', 'import-users-from-csv-with-meta' ); ?></h2>
+				<p class="acui-doc__search">
+					<label class="screen-reader-text" for="acui-doc-search"><?php _e( 'Search in the documentation', 'import-users-from-csv-with-meta' ); ?></label>
+					<input type="search" id="acui-doc-search" placeholder="<?php esc_attr_e( 'Search: password, role, billing_phone…', 'import-users-from-csv-with-meta' ); ?>" autocomplete="off">
+				</p>
+			</div>
 
-		<script>
-		jQuery( document ).ready( function( $ ){
-			$( '#delete_all_metadata_forcing_password_change' ).click( function(){
-				var r = confirm( '<?php _e( 'Are you sure?', 'import-users-from-csv-with-meta' ); ?>' );
+			<div class="acui-doc__body">
+				<nav class="acui-doc__nav" aria-label="<?php esc_attr_e( 'Documentation', 'import-users-from-csv-with-meta' ); ?>">
+					<?php foreach( $grouped as $group => $sections ): ?>
+					<div class="acui-doc__nav-group" data-group="<?php echo esc_attr( $group ); ?>">
+						<strong><?php echo esc_html( $groups[ $group ] ); ?></strong>
+						<ul>
+							<?php foreach( $sections as $section ): if( $section['title'] === '' ) continue; ?>
+							<li><a href="#<?php echo esc_attr( $section['id'] ); ?>"><?php echo esc_html( wp_strip_all_tags( $section['title'] ) ); ?></a></li>
+							<?php endforeach; ?>
+						</ul>
+					</div>
+					<?php endforeach; ?>
+				</nav>
 
-				if( !r )
-					return;
-
-				var data = {
-					'action': 'acui_force_reset_password_delete_metas',
-					'security': '<?php echo wp_create_nonce( "codection-security" ); ?>'
-				};
-
-				$.post( ajaxurl, data, function( response ) {
-					if( response == "ERROR" )
-						alert( "<?php _e( 'Problems executing task: ', 'import-users-from-csv-with-meta' ); ?>" + response );
-					else
-						alert( "<?php _e( 'Task successfully executed: ', 'import-users-from-csv-with-meta' ); ?> " + response + " <?php _e( ' rows deleted', 'import-users-from-csv-with-meta' ); ?>" );
-				});
-			} );
-		} )
-		</script>
+				<div class="acui-doc__content">
+					<p class="acui-doc__empty" role="status" hidden><?php printf( __( 'Nothing found. Try another word or <a href="%s" target="_blank">ask in the support forum</a>.', 'import-users-from-csv-with-meta' ), 'https://wordpress.org/support/plugin/import-users-from-csv-with-meta/' ); ?></p>
+					<?php foreach( $grouped as $group => $sections ): ?>
+					<div class="acui-doc__group" data-group="<?php echo esc_attr( $group ); ?>">
+						<h3 class="acui-doc__group-title"><?php echo esc_html( $groups[ $group ] ); ?></h3>
+						<?php foreach( $sections as $section ): ?>
+							<?php if( $section['id'] === '_legacy_addons' ): ?>
+							<table class="acui-doc__legacy" role="presentation"><tbody><?php echo $section['content']; ?></tbody></table>
+							<?php else: ?>
+							<section class="acui-doc__section" id="<?php echo esc_attr( $section['id'] ); ?>">
+								<h4><?php echo $section['title']; ?></h4>
+								<?php echo $section['content']; ?>
+							</section>
+							<?php endif; ?>
+						<?php endforeach; ?>
+					</div>
+					<?php endforeach; ?>
+				</div>
+			</div>
+		</div>
 		<?php
 	}
 
-	// -------------------------------------------------------------------------
-	// Sections
-	// -------------------------------------------------------------------------
+	static function tab_url( $tab ){
+		return esc_url( admin_url( 'tools.php?page=acui&tab=' . $tab ) );
+	}
+
+	static function items( $items ){
+		return '<ul><li>' . implode( '</li><li>', $items ) . '</li></ul>';
+	}
+
+	static function table( $headers, $rows ){
+		$html = '<div class="acui-doc__scroll"><table class="widefat striped"><thead><tr>';
+
+		foreach( $headers as $header )
+			$html .= '<th scope="col">' . $header . '</th>';
+
+		$html .= '</tr></thead><tbody>';
+
+		foreach( $rows as $row )
+			$html .= '<tr><td>' . implode( '</td><td>', $row ) . '</td></tr>';
+
+		return $html . '</tbody></table></div>';
+	}
+
+	static function column_name( $name ){
+		return '<button type="button" class="acui-doc__copy" title="' . esc_attr__( 'Copy the name of the column', 'import-users-from-csv-with-meta' ) . '">' . esc_html( $name ) . '</button>';
+	}
+
+	static function section_example(){
+		return '<ol class="acui-doc__steps">'
+			. '<li>' . sprintf( __( '<strong>Choose your file</strong> in the <a href="%s">Import</a> tab. Excel (XLSX), CSV, ODS and XML files are accepted.', 'import-users-from-csv-with-meta' ), self::tab_url( 'homepage' ) ) . '</li>'
+			. '<li>' . __( '<strong>Match the columns.</strong> The assistant recognises most of them and you choose the rest. You can also clean values and add the same value to every user.', 'import-users-from-csv-with-meta' ) . '</li>'
+			. '<li>' . __( '<strong>Choose the options:</strong> the role of new users, what to do with the ones who already exist and if they get an email.', 'import-users-from-csv-with-meta' ) . '</li>'
+			. '<li>' . __( '<strong>Check the preview.</strong> It shows who will be created, updated or skipped, and why. Nothing is saved until you start the import.', 'import-users-from-csv-with-meta' ) . '</li>'
+			. '</ol>'
+			. '<p>' . __( 'No file yet? Download a template with example data, replace the example rows with your users and import it:', 'import-users-from-csv-with-meta' ) . ' ' . ACUI_CSV_Templates::get_links_html() . '</p>';
+	}
+
+	static function section_file(){
+		$email = sprintf( __( 'required, although you can use <a href="%s">this addon to allow users to be imported without an associated email address</a>.', 'import-users-from-csv-with-meta' ), esc_url( ACUIHelper()->premium_url( 'allow-no-email-addon', 'documentation' ) ) );
+
+		return '<p>' . __( 'One user per row, and the names of the columns in the first row:', 'import-users-from-csv-with-meta' ) . '</p>'
+			. self::table(
+				array( 'user_login', 'user_email', 'first_name', 'role', 'department' ),
+				array(
+					array( 'jane.doe', 'jane.doe@example.com', 'Jane', 'subscriber', 'Sales' ),
+					array( 'maria.garcia', 'maria.garcia@example.com', 'María', 'editor', 'Marketing' ),
+				)
+			)
+			. self::items( array(
+				'<strong>' . __( 'Email:', 'import-users-from-csv-with-meta' ) . '</strong> ' . apply_filters( 'acui_documentation_email_message', $email ),
+				'<strong>' . __( 'Username:', 'import-users-from-csv-with-meta' ) . '</strong> ' . __( 'optional. In the assistant you can use the email as username. Empty usernames are generated randomly.', 'import-users-from-csv-with-meta' ),
+				'<strong>' . __( 'Any other column', 'import-users-from-csv-with-meta' ) . '</strong> ' . __( 'is saved as a custom field of the user with that name, like "department" in the example.', 'import-users-from-csv-with-meta' ),
+			) )
+			. '<p class="acui-doc__note">' . __( 'With the import assistant the columns can have any name and order. In the classic screen, the recurring import and the front-end form there is no matching: the first column has to be the username, the second one the email, and the rest need the exact names listed below.', 'import-users-from-csv-with-meta' ) . '</p>';
+	}
+
+	static function section_formats(){
+		return self::table(
+			array( __( 'Format', 'import-users-from-csv-with-meta' ), __( 'Good to know', 'import-users-from-csv-with-meta' ) ),
+			array(
+				array( '<strong>Excel (XLSX)</strong>', __( 'The first sheet is read, with its dates and leading zeros.', 'import-users-from-csv-with-meta' ) ),
+				array( '<strong>CSV</strong>', __( 'Separated by commas, semicolons, tabs or vertical bars: it is detected automatically.', 'import-users-from-csv-with-meta' ) ),
+				array( '<strong>ODS</strong>', __( 'The format of LibreOffice and OpenOffice. The first sheet is read.', 'import-users-from-csv-with-meta' ) ),
+				array( '<strong>XML</strong>', __( 'The element that repeats is taken as the user, and the elements inside it as the columns.', 'import-users-from-csv-with-meta' ) ),
+				array( '<strong>Google Sheets</strong>', __( 'Paste the link of the sheet in the Import tab. It has to be shared with anyone who has the link.', 'import-users-from-csv-with-meta' ) ),
+			)
+		)
+		. '<p>' . __( 'Files in the old XLS format (Excel 2003 and earlier) have to be saved as XLSX first.', 'import-users-from-csv-with-meta' ) . '</p>';
+	}
+
+	static function section_existing(){
+		return '<p>' . __( 'Users are looked for by ID, then by username and then by email. Existing users are only updated if you choose it in the options of the import, and then:', 'import-users-from-csv-with-meta' ) . '</p>'
+			. self::items( array(
+				__( 'Only the columns of the file change. Everything else stays as it is.', 'import-users-from-csv-with-meta' ),
+				__( 'Emails, roles and passwords have their own options, so they do not change by accident.', 'import-users-from-csv-with-meta' ),
+				__( 'Empty cells keep the old value or delete it, as you choose.', 'import-users-from-csv-with-meta' ),
+				__( 'The role of administrators is never changed.', 'import-users-from-csv-with-meta' ),
+			) );
+	}
+
+	static function column_notes(){
+		return array(
+			'user_login' => __( 'WordPress does not allow changing it later', 'import-users-from-csv-with-meta' ),
+			'password' => sprintf( __( 'See <a href="%s">Passwords</a>', 'import-users-from-csv-with-meta' ), '#passwords' ),
+			'user_pass' => sprintf( __( 'See <a href="%s">Passwords</a>', 'import-users-from-csv-with-meta' ), '#passwords' ),
+			'role' => sprintf( __( 'See <a href="%s">Roles</a>', 'import-users-from-csv-with-meta' ), '#roles' ),
+			'id' => sprintf( __( 'See <a href="%s">User ID</a>', 'import-users-from-csv-with-meta' ), '#id' ),
+			'user_registered' => '<code>2026-01-31 18:30:00</code>',
+			'locale' => '<code>es_ES</code>',
+			'user_url' => '<code>https://example.com</code>',
+			'billing_country' => '<code>US</code> <code>ES</code>',
+			'shipping_country' => '<code>US</code> <code>ES</code>',
+			'billing_state' => __( 'The code used by WooCommerce, not the name:', 'import-users-from-csv-with-meta' ) . ' <code>CA</code>',
+			'shipping_state' => __( 'The code used by WooCommerce, not the name:', 'import-users-from-csv-with-meta' ) . ' <code>CA</code>',
+		);
+	}
 
 	static function section_columns(){
-		return
-			'<small><em>' . __( "You can name these first two columns whatever you want; only the order matters. In the rest of the columns, the order doesn't matter, but what you name them is what matters.", 'import-users-from-csv-with-meta' ) . '</em></small>'
-			. '<ol>'
-			. '<li>' . __( 'Username: you can leave it empty and the username will be generated randomly', 'import-users-from-csv-with-meta' ) . '</li>'
-			. '<li>' . __( 'Email:', 'import-users-from-csv-with-meta' ) . ' ' . apply_filters( 'acui_documentation_email_message', sprintf( __( 'required, although you can use <a href="%s">this addon to allow users to be imported without an associated email address</a>.', 'import-users-from-csv-with-meta' ), esc_url( ACUIHelper()->premium_url( 'allow-no-email-addon', 'documentation' ) ) ) ) . '</li>'
-			. '</ol>'
-			. '<small><em>' . __( '(The next columns are totally customizable and you can use whatever you want. All rows must contains the same columns)', 'import-users-from-csv-with-meta' ) . '</em></small>'
-			. '<small><em>' . __( '(User profile will be adapted to the kind of data you have selected)', 'import-users-from-csv-with-meta' ) . '</em></small>'
-			. '<small><em>' . __( '(If you want to disable the extra profile information, please deactivate this plugin after making the import)', 'import-users-from-csv-with-meta' ) . '</em></small>';
+		$notes = self::column_notes();
+		$html = '<p>' . __( 'These are the columns of this site, including the ones of your plugins. Click a name to copy it.', 'import-users-from-csv-with-meta' ) . '</p>';
+		$intro = $html;
+
+		foreach( ACUI_Wizard::get_targets() as $group => $columns ){
+			$rows = array();
+
+			foreach( $columns as $key => $label )
+				$rows[] = array( self::column_name( $key ), esc_html( wp_strip_all_tags( (string) $label ) ), isset( $notes[ $key ] ) ? $notes[ $key ] : '' );
+
+			$html .= '<details class="acui-doc__columns"' . ( $html === $intro ? ' open' : '' ) . '><summary>' . esc_html( $group ) . ' <span>(' . count( $columns ) . ')</span></summary>'
+				. self::table( array( __( 'Column', 'import-users-from-csv-with-meta' ), __( 'Data', 'import-users-from-csv-with-meta' ), __( 'Notes', 'import-users-from-csv-with-meta' ) ), $rows ) . '</details>';
+		}
+
+		return $html . '<p>' . sprintf( __( 'Any other name creates or updates a custom field. The ones already used on this site are in <a href="%s">Meta keys</a>.', 'import-users-from-csv-with-meta' ), self::tab_url( 'meta-keys' ) ) . '</p>';
 	}
 
 	static function section_id(){
-		return
-			__( "You can use a column called id in order to make inserts or updates of an user using the ID used by WordPress in the wp_users table. We have two different cases:", 'import-users-from-csv-with-meta' )
-			. '<ul style="list-style:disc outside none; margin-left:2em;">'
-			. '<li>' . __( "If ID <strong>doesn't exist in your user table</strong>: WordPress core does not allow us to insert it, so it will throw an error of type: invalid_user_id", 'import-users-from-csv-with-meta' ) . '</li>'
-			. '<li>' . __( "If ID <strong>exists</strong>: the plugin checks if username is the same, if yes, it will update the data, if not, it ignores the cell to avoid problems.", 'import-users-from-csv-with-meta' ) . '</li>'
-			. '</ul>';
+		return '<p>' . __( 'Use a column called <code>id</code> to update users by their WordPress ID:', 'import-users-from-csv-with-meta' ) . '</p>'
+			. self::items( array(
+				__( '<strong>If the ID exists</strong>, the user is updated, but only when the username of the row is the same. If not, the row is skipped.', 'import-users-from-csv-with-meta' ),
+				__( '<strong>If the ID does not exist</strong>, the row fails: WordPress does not allow choosing the ID of a new user.', 'import-users-from-csv-with-meta' ),
+			) )
+			. '<p>' . __( 'To create new users, leave the cell empty or do not use the column.', 'import-users-from-csv-with-meta' ) . '</p>';
 	}
 
 	static function section_passwords(){
-		return
-			__( "A string that contains user passwords. We have different options for this case:", 'import-users-from-csv-with-meta' )
-			. '<ul style="list-style:disc outside none; margin-left:2em;">'
-			. '<li>' . __( "If you <strong>create a password column</strong>: if cell is empty, password won't be updated; if cell has a value, it will be used.", 'import-users-from-csv-with-meta' ) . '</li>'
-			. '<li>' . __( "If you <strong>create a column called user_pass</strong>, it will be a hashed password that will be inserted directly in the database. This is the best option to move users with their passwords using the export tool.", 'import-users-from-csv-with-meta' ) . '</li>'
-			. '<li>' . __( "If you <strong>don't create a column for passwords (nor user_pass nor password)</strong>: new users get a password generated automatically and the passwords of existing users are not changed.", 'import-users-from-csv-with-meta' ) . '</li>'
-			. '<li>' . __( "You should not use both columns in the same import", 'import-users-from-csv-with-meta' ) . '</li>'
-			. '</ul>';
+		return self::table(
+			array( __( 'Column', 'import-users-from-csv-with-meta' ), __( 'What it does', 'import-users-from-csv-with-meta' ) ),
+			array(
+				array( self::column_name( 'password' ), __( 'The password as the user will write it. If the cell is empty, new users get a random one and existing users keep theirs.', 'import-users-from-csv-with-meta' ) ),
+				array( self::column_name( 'user_pass' ), __( 'The encrypted password, as WordPress saves it. It is the way to move users between sites without changing their passwords.', 'import-users-from-csv-with-meta' ) ),
+				array( __( 'None of them', 'import-users-from-csv-with-meta' ), __( 'New users get a random password and existing users keep theirs.', 'import-users-from-csv-with-meta' ) ),
+			)
+		)
+		. '<p>' . __( 'Use only one of the two columns. The passwords of existing users only change if you allow it in the options of the import, and your own password is never changed.', 'import-users-from-csv-with-meta' ) . '</p>';
 	}
 
 	static function section_roles(){
-		return
-			__( "Plugin can import roles from the CSV. This is how it works:", 'import-users-from-csv-with-meta' )
-			. '<ul style="list-style:disc outside none; margin-left:2em;">'
-			. '<li>' . __( "If you <strong>don't create a column for roles</strong>: roles will be chosen from the 'Default role' field in import screen.", 'import-users-from-csv-with-meta' ) . '</li>'
-			. '<li>' . __( "If you <strong>create a column called 'role'</strong>: if the cell is empty, roles will be chosen from 'Default role' field in import screen; if the cell has a value, it will be used as role, if this role doesn't exist the default one would be used", 'import-users-from-csv-with-meta' ) . '</li>'
-			. '<li>' . __( "Multiple roles can be imported creating <strong>a list of roles</strong> using commas to separate values.", 'import-users-from-csv-with-meta' ) . '</li>'
-			. '<li>' . __( "If you choose <strong>no role</strong> checkbox or write <strong>no_role</strong> in the column role, the user created or updated won't have any role assigned.", 'import-users-from-csv-with-meta' ) . '</li>'
-			. '</ul>'
-			. '<em>' . __( "Notice: If the default new role is administrator in WordPress settings, role will not be set during a CSV file import with this plugin. Check it if all users are being imported as administrators and you have set another role in this plugin.", 'import-users-from-csv-with-meta' ) . '</em>';
-	}
+		$roles = array();
 
-	static function section_serialized(){
-		return __( "Plugin can now import serialized data. You have to use the serialized string directly in the CSV cell in order the plugin will be able to understand it as an serialized data instead as any other string.", 'import-users-from-csv-with-meta' );
+		foreach( ACUI_Helper::get_editable_roles() as $slug => $name )
+			$roles[] = array( self::column_name( $slug ), esc_html( $name ) );
+
+		return self::items( array(
+				__( '<strong>Without a role column</strong>, new users get the role chosen in the options of the import.', 'import-users-from-csv-with-meta' ),
+				__( '<strong>With a column called <code>role</code></strong>, each user gets the role of the row. Rows with an empty role, or with one that does not exist, are skipped.', 'import-users-from-csv-with-meta' ),
+				__( '<strong>Several roles:</strong> separate them with commas, for example <code>customer,subscriber</code>.', 'import-users-from-csv-with-meta' ),
+				__( '<strong>No role:</strong> write <code>no_role</code>.', 'import-users-from-csv-with-meta' ),
+			) )
+			. '<p>' . __( 'Write the slug of the role, not its name. These are the ones you can use:', 'import-users-from-csv-with-meta' ) . '</p>'
+			. self::table( array( __( 'Slug', 'import-users-from-csv-with-meta' ), __( 'Name', 'import-users-from-csv-with-meta' ) ), $roles );
 	}
 
 	static function section_lists(){
-		return
-			__( "Plugin can import lists as an array. Use this separator:", 'import-users-from-csv-with-meta' )
-			. ' <strong>::</strong> '
-			. __( "two colons, inside the cell in order to split the string in a list of items.", 'import-users-from-csv-with-meta' );
+		return '<p>' . __( 'Some plugins save several values in the same custom field. You can import them like this:', 'import-users-from-csv-with-meta' ) . '</p>'
+			. self::table(
+				array( __( 'Type', 'import-users-from-csv-with-meta' ), __( 'How to write it', 'import-users-from-csv-with-meta' ), __( 'Example', 'import-users-from-csv-with-meta' ) ),
+				array(
+					array( __( 'List', 'import-users-from-csv-with-meta' ), __( 'Separate the values with two colons.', 'import-users-from-csv-with-meta' ), '<code>red::green::blue</code>' ),
+					array( __( 'List with keys', 'import-users-from-csv-with-meta' ), __( 'The same, with => between the key and the value.', 'import-users-from-csv-with-meta' ), '<code>size=&gt;L::color=&gt;red</code>' ),
+					array( __( 'Serialized data', 'import-users-from-csv-with-meta' ), __( 'Paste the serialized text, as it is in the database.', 'import-users-from-csv-with-meta' ), '<code>a:1:{i:0;s:3:"red";}</code>' ),
+				)
+			);
 	}
 
-	static function section_arrays(){
-		return
-			__( "Plugin can also import arrays with string keys. Use this separator:", 'import-users-from-csv-with-meta' )
-			. ' <strong>::</strong> '
-			. __( "two colons, inside the cell, in order to split the string in a list of items. Every item should be split using => to separate the key from the value. For example:", 'import-users-from-csv-with-meta' )
-			. ' key1=>value1::key2=>value2::key3=>value3';
+	static function section_manage(){
+		return '<p>' . sprintf( __( 'In <a href="%s">Manage users</a> you can see and edit your users without any file: names, email, role, addresses and custom fields.', 'import-users-from-csv-with-meta' ), self::tab_url( 'manage' ) ) . '</p>'
+			. self::items( array(
+				__( 'Edit in the cells, drag to fill, and copy and paste from Excel or Google Sheets.', 'import-users-from-csv-with-meta' ),
+				__( 'Filter by role, date, custom field, users without orders or without content, and more.', 'import-users-from-csv-with-meta' ),
+				__( 'Select many users to edit, download or delete them at once.', 'import-users-from-csv-with-meta' ),
+				__( 'Nothing is saved until you press the button, and you can undo your changes before that.', 'import-users-from-csv-with-meta' ),
+			) );
+	}
+
+	static function section_export(){
+		return '<p>' . sprintf( __( 'In <a href="%s">Export</a> you choose the users, the columns and the format: CSV, Excel (XLSX), ODS or XML.', 'import-users-from-csv-with-meta' ), self::tab_url( 'export' ) ) . '</p>'
+			. '<p>' . __( 'To move users to another WordPress with their passwords:', 'import-users-from-csv-with-meta' ) . '</p>'
+			. '<ol>'
+			. '<li>' . __( 'Install the plugin on both sites.', 'import-users-from-csv-with-meta' ) . '</li>'
+			. '<li>' . __( 'In the old site, export with the option to move users to another site.', 'import-users-from-csv-with-meta' ) . '</li>'
+			. '<li>' . __( 'In the new site, import that file. The columns are matched automatically.', 'import-users-from-csv-with-meta' ) . '</li>'
+			. '</ol>'
+			. '<p>' . __( 'That file contains encrypted passwords: delete it when you finish.', 'import-users-from-csv-with-meta' ) . '</p>';
 	}
 
 	static function section_force_reset_password(){
-		return
-			'<ul style="list-style:disc outside none; margin-left:2em;">'
-			. '<li>' . __( "This option will force users to go to their edit password screen after being created with this plugin. As this is an option that deals with profile screens and password edit actions that can change, <strong>you should be careful if you use a plugin to modify any of these functions</strong>.", 'import-users-from-csv-with-meta' ) . '</li>'
-			. '<li>' . __( "We <strong>support the standard WordPress method and WooCommerce</strong>. But if you use other plugins that modify these views or actions, you may have problems with infinite redirection loops with users who have this option checked.", 'import-users-from-csv-with-meta' ) . '</li>'
-			. '<li>' . __( "If you suffer from this redirection loop problem, apart from not using this option again, you can solve the problem for users already created by deleting the metadata that controls this action. Just use the following button to do so:", 'import-users-from-csv-with-meta' ) . '</li>'
-			. '</ul>'
-			. '<input type="button" id="delete_all_metadata_forcing_password_change" class="button button-primary" value="' . esc_attr( __( 'Delete all metadata that would force a password change for all users', 'import-users-from-csv-with-meta' ) ) . '">';
-	}
-
-	static function section_wp_profile(){
-		return
-			__( "You can use those labels if you want to set data adapted to the WordPress default user columns (the ones who use the function", 'import-users-from-csv-with-meta' )
-			. ' <a href="http://codex.wordpress.org/Function_Reference/wp_update_user">wp_update_user</a>)'
-			. '<ol>'
-			. '<li><strong>user_nicename</strong>: ' . __( "A string that contains a URL-friendly name for the user. The default is the user's username.", 'import-users-from-csv-with-meta' ) . '</li>'
-			. '<li><strong>user_url</strong>: ' . __( "A string containing the user's URL for the user's web site.", 'import-users-from-csv-with-meta' ) . '</li>'
-			. '<li><strong>display_name</strong>: ' . __( "A string that will be shown on the site. Defaults to user's username.", 'import-users-from-csv-with-meta' ) . '</li>'
-			. '<li><strong>nickname</strong>: ' . __( "The user's nickname, defaults to the user's username.", 'import-users-from-csv-with-meta' ) . '</li>'
-			. '<li><strong>first_name</strong>: ' . __( "The user's first name.", 'import-users-from-csv-with-meta' ) . '</li>'
-			. '<li><strong>last_name</strong>: ' . __( "The user's last name.", 'import-users-from-csv-with-meta' ) . '</li>'
-			. '<li><strong>description</strong>: ' . __( "A string containing content about the user.", 'import-users-from-csv-with-meta' ) . '</li>'
-			. '<li><strong>jabber</strong>: ' . __( "User's Jabber account.", 'import-users-from-csv-with-meta' ) . '</li>'
-			. '<li><strong>aim</strong>: ' . __( "User's AOL IM account.", 'import-users-from-csv-with-meta' ) . '</li>'
-			. '<li><strong>yim</strong>: ' . __( "User's Yahoo IM account.", 'import-users-from-csv-with-meta' ) . '</li>'
-			. '<li><strong>user_registered</strong>: ' . __( "Using the WordPress format for this kind of data Y-m-d H:i:s.", 'import-users-from-csv-with-meta' ) . '</li>'
-			. '</ol>';
+		return '<p>' . __( 'With this option, users who get a password in the import have to change it the first time they log in. It works with the profile screen of WordPress and with My account of WooCommerce.', 'import-users-from-csv-with-meta' ) . '</p>'
+			. '<p>' . __( 'If another plugin replaces those screens, users could be sent to the profile screen again and again. In that case, turn the option off and remove the obligation from the users who already have it:', 'import-users-from-csv-with-meta' ) . '</p>'
+			. '<p><button type="button" id="delete_all_metadata_forcing_password_change" class="button">' . __( 'Stop forcing the password change for all users', 'import-users-from-csv-with-meta' ) . '</button> <span class="acui-doc__result" role="status"></span></p>';
 	}
 
 	static function section_cron(){
 		$upload_dir = wp_upload_dir();
 
-		return __( 'The Cron tab allows you to make periodic imports using the WordPress cron scheduler.', 'import-users-from-csv-with-meta' )
-			. '<p>' . sprintf(
-				__( 'The "Path or URL of file that is going to be imported" field accepts either a remote URL or a local server path. A local path must point to a .csv file located inside your WordPress uploads folder: %s (subfolders are allowed). This closes a security issue that previously allowed reading arbitrary server files (see the plugin changelog, version 2.4.3). If your CSV is generated outside that folder, move or copy it into a subfolder of uploads before the import runs, or serve it over HTTP(S) and use that URL instead.', 'import-users-from-csv-with-meta' ),
-				'<code>' . esc_html( $upload_dir['basedir'] ) . '</code>'
-			) . '</p>'
-			. '<p>' . __( 'Use the "Check path" button next to the field to verify, before saving, whether the path you entered will be accepted.', 'import-users-from-csv-with-meta' ) . '</p>'
-			. '<p>' . __( 'If your setup genuinely needs to read the CSV from outside uploads (e.g. a folder an external process writes to), a developer can whitelist extra base folders from code with the <code>acui_allowed_local_csv_base_dirs</code> filter, without disabling the underlying security check:', 'import-users-from-csv-with-meta' ) . '</p>'
+		return '<p>' . sprintf( __( 'In <a href="%s">Import &gt; Recurring</a> a file is imported automatically as often as you choose. The file can be:', 'import-users-from-csv-with-meta' ), self::tab_url( 'cron' ) ) . '</p>'
+			. self::items( array(
+				__( '<strong>A URL</strong> to a CSV, XLSX, ODS or XML file. URLs of private or internal networks are not accepted.', 'import-users-from-csv-with-meta' ),
+				sprintf( __( '<strong>A file on this server</strong> inside the uploads folder or its subfolders: %s', 'import-users-from-csv-with-meta' ), '<code>' . esc_html( $upload_dir['basedir'] ) . '</code>' ),
+			) )
+			. '<p>' . __( 'Use the "Check path" button to be sure that the file is accepted before saving.', 'import-users-from-csv-with-meta' ) . '</p>'
+			. '<details><summary>' . __( 'For developers: allow another folder', 'import-users-from-csv-with-meta' ) . '</summary>'
+			. '<p>' . __( 'If the file has to be in another folder of the server, allow it from a plugin or from the functions.php of your theme. Only add folders you trust:', 'import-users-from-csv-with-meta' ) . '</p>'
 			. '<pre>add_filter( \'acui_allowed_local_csv_base_dirs\', function( $dirs ) {' . "\n"
-			. '    $dirs[] = \'/usr/home/user/public_html/DCC/Update\';' . "\n"
+			. '    $dirs[] = \'/home/user/exports\';' . "\n"
 			. '    return $dirs;' . "\n"
-			. '} );</pre>'
-			. '<p>' . __( 'This code has to be added to a plugin or to your theme\'s functions.php by someone with server access; the plugin does not expose a setting for it, since only a folder a developer explicitly trusts should be added.', 'import-users-from-csv-with-meta' ) . '</p>'
-			. '<p>' . __( 'A remote URL is safe to use too: the plugin blocks requests to private, loopback, link-local (including the cloud metadata endpoint 169.254.169.254) and carrier-grade NAT addresses, and re-checks that block on every redirect the server sends, instead of trusting the first URL alone.', 'import-users-from-csv-with-meta' ) . '</p>';
+			. '} );</pre></details>';
+	}
+
+	static function section_problems(){
+		$problems = array(
+			__( 'The preview says that a role does not exist', 'import-users-from-csv-with-meta' ) => sprintf( __( 'Write the slug of the role (shop_manager), not its name (Shop manager). The list is in <a href="%s">Roles</a>.', 'import-users-from-csv-with-meta' ), '#roles' ),
+			__( 'Existing users are not updated', 'import-users-from-csv-with-meta' ) => __( 'Choose to update them in the options of the import. Emails, roles and passwords have to be allowed separately, in More options.', 'import-users-from-csv-with-meta' ),
+			__( 'Users do not get the email', 'import-users-from-csv-with-meta' ) => sprintf( __( 'Check that the option to send it is on, and its text in <a href="%s">Settings</a>. If other emails of your site do not arrive either, you need an SMTP plugin.', 'import-users-from-csv-with-meta' ), self::tab_url( 'mail-options' ) ),
+			__( 'Accents and special characters look wrong', 'import-users-from-csv-with-meta' ) => __( 'Import the file as XLSX, or save it in Excel as "CSV UTF-8".', 'import-users-from-csv-with-meta' ),
+			__( 'Phone numbers or postcodes lose their first zeros', 'import-users-from-csv-with-meta' ) => __( 'Excel removes them when it opens a CSV file. Work with an XLSX file and give those columns the Text format.', 'import-users-from-csv-with-meta' ),
+			__( 'You need to know what happened in an import', 'import-users-from-csv-with-meta' ) => sprintf( __( 'Look at the <a href="%1$s">log</a> and at the <a href="%2$s">history</a>.', 'import-users-from-csv-with-meta' ), self::tab_url( 'log' ), self::tab_url( 'log-history' ) ),
+		);
+
+		$html = '';
+
+		foreach( $problems as $problem => $solution )
+			$html .= '<details><summary>' . esc_html( $problem ) . '</summary><p>' . $solution . '</p></details>';
+
+		return $html;
 	}
 
 	static function section_wp_cli(){
@@ -277,10 +475,10 @@ class ACUI_Doc{
 		$rows = '';
 
 		foreach( $commands as $command => $description )
-			$rows .= '<tr><td style="white-space:nowrap"><code>' . esc_html( $command ) . '</code></td><td>' . esc_html( $description ) . '</td></tr>';
+			$rows .= '<tr><td><code>' . esc_html( $command ) . '</code></td><td>' . esc_html( $description ) . '</td></tr>';
 
 		return '<p>' . sprintf( __( 'If your server has <a href="%s" target="_blank">WP-CLI</a>, you can import and export users from the command line, with no time limits and from your own scripts and cron jobs:', 'import-users-from-csv-with-meta' ), 'https://wp-cli.org/' ) . '</p>'
-			. '<table class="widefat striped" style="max-width:1000px"><tbody>' . $rows . '</tbody></table>'
+			. '<div class="acui-doc__scroll"><table class="widefat striped"><tbody>' . $rows . '</tbody></table></div>'
 			. '<p>' . __( 'Examples:', 'import-users-from-csv-with-meta' ) . '</p>'
 			. '<pre>wp acui import users.csv --role=subscriber' . "\n"
 			. 'wp acui import crm-export.csv --auto-map --dry-run' . "\n"
@@ -295,17 +493,10 @@ class ACUI_Doc{
 		return str_replace( '"' . $url . '"', '"' . esc_url( ACUI_Helper::codection_url( $url, 'doc-hooks' ) ) . '" target="_blank"', __( 'If you are a developer, you can extend or use this plugin with all the hooks we provide, you have <a href="https://codection.com/import-users-csv-meta/listado-de-hooks-de-import-and-exports-users-and-customers/">a list of them here</a>', 'import-users-from-csv-with-meta' ) );
 	}
 
-	static function section_example(){
-		return
-			__( 'Download a template with example data, open it with Excel, LibreOffice or Google Sheets, replace the example rows with your users and import it:', 'import-users-from-csv-with-meta' )
-			. ' ' . ACUI_CSV_Templates::get_links_html();
-	}
-
 	static function section_support(){
-		return
-			'<ul style="list-style:disc outside none; margin-left:2em;">'
-			. '<li>' . __( 'Free support (in WordPress forums):', 'import-users-from-csv-with-meta' ) . ' <a href="https://wordpress.org/support/plugin/import-users-from-csv-with-meta">https://wordpress.org/support/plugin/import-users-from-csv-with-meta</a>.</li>'
-			. '<li>' . __( 'Premium support (with a quote):', 'import-users-from-csv-with-meta' ) . ' <a href="mailto:contacto@codection.com">contacto@codection.com</a>.</li>'
-			. '</ul>';
+		return self::items( array(
+			__( 'Free support (in WordPress forums):', 'import-users-from-csv-with-meta' ) . ' <a href="https://wordpress.org/support/plugin/import-users-from-csv-with-meta/" target="_blank">wordpress.org</a>',
+			__( 'Premium support (with a quote):', 'import-users-from-csv-with-meta' ) . ' <a href="mailto:contacto@codection.com">contacto@codection.com</a>',
+		) );
 	}
 }

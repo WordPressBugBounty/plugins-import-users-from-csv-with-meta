@@ -58,6 +58,21 @@ class ACUI_History {
         update_option( self::OPTION, $entries, false );
     }
 
+    static function take( $batch ){
+        $entries = self::get();
+
+        foreach( $entries as $index => $entry ){
+            if( isset( $entry['batch'] ) && $entry['batch'] === $batch && (int) $entry['user_id'] === get_current_user_id() ){
+                unset( $entries[ $index ] );
+                update_option( self::OPTION, array_values( $entries ), false );
+
+                return $entry;
+            }
+        }
+
+        return false;
+    }
+
     static function prepare_messages( $errors ){
         $messages = array();
 
@@ -118,6 +133,13 @@ class ACUI_History {
         exit;
     }
 
+    static function type_label( $type ){
+        if( $type === 'manage' )
+            return __( 'Manage users', 'import-users-from-csv-with-meta' );
+
+        return $type === 'export' ? __( 'Export', 'import-users-from-csv-with-meta' ) : __( 'Import', 'import-users-from-csv-with-meta' );
+    }
+
     static function source_label( $entry ){
         $labels = array(
             'manual' => __( 'Backend', 'import-users-from-csv-with-meta' ),
@@ -132,6 +154,12 @@ class ACUI_History {
     static function result_text( $entry ){
         if( $entry['type'] === 'export' )
             return sprintf( _n( '%s row exported', '%s rows exported', $entry['rows'], 'import-users-from-csv-with-meta' ), number_format_i18n( $entry['rows'] ) );
+
+        if( $entry['type'] === 'manage' ){
+            $text = $entry['deleted'] ? sprintf( __( '%s deleted', 'import-users-from-csv-with-meta' ), number_format_i18n( $entry['deleted'] ) ) : sprintf( __( '%s updated', 'import-users-from-csv-with-meta' ), number_format_i18n( $entry['updated'] ) );
+
+            return $entry['ignored'] ? $text . ' · ' . sprintf( __( '%s skipped', 'import-users-from-csv-with-meta' ), number_format_i18n( $entry['ignored'] ) ) : $text;
+        }
 
         $parts = array(
             sprintf( __( '%s created', 'import-users-from-csv-with-meta' ), number_format_i18n( $entry['created'] ) ),
@@ -179,7 +207,7 @@ class ACUI_History {
                     <tr>
                         <td><?php echo esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $entry['time'] ) ); ?></td>
                         <td>
-                            <span class="acui-history-type acui-history-type--<?php echo esc_attr( $entry['type'] ); ?>"><?php echo $entry['type'] === 'export' ? esc_html__( 'Export', 'import-users-from-csv-with-meta' ) : esc_html__( 'Import', 'import-users-from-csv-with-meta' ); ?></span>
+                            <span class="acui-history-type acui-history-type--<?php echo esc_attr( $entry['type'] ); ?>"><?php echo esc_html( self::type_label( $entry['type'] ) ); ?></span>
                             <span class="acui-history-source"><?php echo esc_html( self::source_label( $entry ) ); ?></span>
                         </td>
                         <td><?php echo $entry['user'] !== '' ? esc_html( $entry['user'] ) : '&mdash;'; ?></td>

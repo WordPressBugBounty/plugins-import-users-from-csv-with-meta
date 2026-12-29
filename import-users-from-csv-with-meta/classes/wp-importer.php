@@ -9,7 +9,7 @@ class ACUI_WP_Importer_GUI{
 	}
 
 	function register(){
-		register_importer( 'acui_importer', __( 'Import users or customers (CSV)', 'import-users-from-csv-with-meta' ), __( 'Import <strong>users or customers</strong> to your site via a CSV file.', 'import-users-from-csv-with-meta' ), array( $this, 'importer' ) );
+		register_importer( 'acui_importer', __( 'Import users or customers (Excel, CSV, ODS or XML)', 'import-users-from-csv-with-meta' ), __( 'Import <strong>users or customers</strong> to your site via an Excel, CSV, ODS or XML file.', 'import-users-from-csv-with-meta' ), array( $this, 'importer' ) );
 	}
 
 	function importer(){
@@ -17,7 +17,7 @@ class ACUI_WP_Importer_GUI{
 	}
 
 	function exporter(){		
-		$title = function_exists( 'is_woocommerce' ) ? __( 'Users and customers (in CSV format)', 'import-users-from-csv-with-meta' ) : __( 'Users (in CSV format)', 'import-users-from-csv-with-meta' );?>
+		$title = function_exists( 'is_woocommerce' ) ? __( 'Users and customers (Excel, CSV, ODS or XML)', 'import-users-from-csv-with-meta' ) : __( 'Users (Excel, CSV, ODS or XML)', 'import-users-from-csv-with-meta' );?>
 		<p><label><input type="radio" name="content" value="users" aria-describedby="Users"> <?php echo $title; ?></label></p>
 		<script>
 		jQuery( document ).ready( function( $ ){

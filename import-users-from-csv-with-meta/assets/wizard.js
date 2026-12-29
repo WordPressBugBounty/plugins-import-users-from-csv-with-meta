@@ -107,13 +107,7 @@
                 return;
             }
 
-            if (response.data && response.data.addon_url) {
-                if (confirm(response.data.message)) {
-                    window.open(response.data.addon_url, '_blank');
-                }
-            } else {
-                alert(response.data && response.data.message ? response.data.message : i18n.error_thrown);
-            }
+            alert(response.data && response.data.message ? response.data.message : i18n.error_thrown);
         }).fail(function () {
             alert(i18n.error_thrown);
         }).always(function () {
@@ -300,7 +294,7 @@
     function render() {
         var $tbody = $wrap.find('.acui-wizard-map tbody').empty();
 
-        $wrap.find('.acui-wizard-file-facts').text(format(i18n.file_facts, [analysis.name, Number(analysis.rows).toLocaleString(), analysis.columns.length, analysis.delimiter, analysis.encoding]));
+        $wrap.find('.acui-wizard-file-facts').text(format(/\.(xlsx|xls|ods|xml)$/i.test(analysis.name) ? i18n.file_facts_sheet : i18n.file_facts, [analysis.name, Number(analysis.rows).toLocaleString(), analysis.columns.length, analysis.delimiter, analysis.encoding]));
 
         $.each(analysis.columns, function (index, column) {
             column.chosen = false;

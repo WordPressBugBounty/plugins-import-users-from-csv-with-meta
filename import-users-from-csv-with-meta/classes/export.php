@@ -178,15 +178,46 @@ class ACUI_Exporter{
 							<p><?php _e( 'All the columns are exported, with the encrypted passwords and without converting dates or serialized values, so nothing is lost. In the other site, install this plugin and import the file in Tools > Import and export users and customers: the assistant recognises it and users keep their passwords.', 'import-users-from-csv-with-meta' ); ?></p>
 							<p><strong><?php _e( 'The file contains the encrypted passwords of your users: keep it private and delete it when you have imported it.', 'import-users-from-csv-with-meta' ); ?></strong></p>
 							<?php $orders_button = ACUI_Helper::orders_plugin_button( 'export' ); ?>
-							<?php if( $orders_button !== '' ): ?>
+							<?php if( $orders_button !== '' && !ACUI_Helper::orders_notice_dismissed() ): ?>
 							<?php add_thickbox(); ?>
 							<div class="acui-recurring-notice acui-orders-notice">
 								<span class="dashicons dashicons-cart" aria-hidden="true"></span>
 								<div class="acui-recurring-notice__text"><?php _e( '<strong>Are you moving a whole store?</strong> Take the orders too with our free plugin <em>Codection Import and Export Orders for WooCommerce</em>. In the new store, import the users first and then the orders: each order is linked to its customer.', 'import-users-from-csv-with-meta' ); ?></div>
 								<div class="acui-recurring-notice__actions"><?php echo $orders_button; ?></div>
+								<?php echo ACUI_Helper::orders_notice_close(); ?>
 							</div>
 							<?php endif; ?>
 						</div>
+					</td>
+				</tr>
+				<tr id="acui_format_wrapper" valign="top">
+					<th scope="row"><?php _e( 'File format', 'import-users-from-csv-with-meta' ); ?></th>
+					<td class="acui">
+						<?php
+						$acui_formats = ACUI_Batch_Exporter::get_formats();
+						$acui_format = array_key_exists( $settings->get( 'format' ), $acui_formats ) ? $settings->get( 'format' ) : 'csv';
+						?>
+						<fieldset class="acui-file-source acui-format-choice">
+							<legend class="screen-reader-text"><?php _e( 'File format', 'import-users-from-csv-with-meta' ); ?></legend>
+							<?php foreach( $acui_formats as $format => $name ): ?>
+							<label class="acui-file-source__option">
+								<input type="radio" name="format" value="<?php echo esc_attr( $format ); ?>" <?php checked( $format, $acui_format ); ?>>
+								<span class="acui-file-source__title"><?php echo esc_html( $name ); ?></span>
+							</label>
+							<?php endforeach; ?>
+						</fieldset>
+					</td>
+				</tr>
+				<tr id="acui_delimiter_wrapper" valign="top">
+					<th scope="row"><?php _e( 'Delimiter', 'import-users-from-csv-with-meta' ); ?></th>
+					<td>
+                        <?php ACUIHTML()->select( array(
+                            'options' => ACUI_Helper::get_csv_delimiters_titles(),
+                            'name' => 'delimiter',
+                            'show_option_all' => false,
+                            'show_option_none' => false,
+							'selected' => $settings->get( 'delimiter' )
+                        )); ?>
 					</td>
 				</tr>
 				<tr id="acui_role_wrapper" valign="top">
@@ -200,6 +231,7 @@ class ACUI_Exporter{
                             'show_option_none' => false,
 							'multiple' => true,
 							'selected' => is_array( $settings->get( 'role' ) ) ? $settings->get( 'role' ) : array( $settings->get( 'role' ) ),
+							'placeholder' => __( 'All roles', 'import-users-from-csv-with-meta' ),
 							'style' => 'width:100%;'
                         )); ?>
 					</td>
@@ -300,34 +332,6 @@ class ACUI_Exporter{
 						<label for="offset_rows"><?php _e( 'Skip the first', 'import-users-from-csv-with-meta' ); ?> <?php ACUIHTML()->text( array( 'type' => 'number', 'name' => 'offset_rows', 'class' => 'small-text', 'value' => $settings->get( 'offset_rows' ), 'placeholder' => '0', 'attributes' => array( 'min' => 0 ) ) ); ?></label>
 						<label for="max_rows"><?php _e( 'and export at most', 'import-users-from-csv-with-meta' ); ?> <?php ACUIHTML()->text( array( 'type' => 'number', 'name' => 'max_rows', 'class' => 'small-text', 'value' => $settings->get( 'max_rows' ), 'attributes' => array( 'min' => 0 ) ) ); ?> <?php _e( 'rows', 'import-users-from-csv-with-meta' ); ?></label>
 						<span class="description"><?php _e( 'Leave them empty to export all the rows. Useful to split a big export into several files: for example, skip 0 and export 5000, then skip 5000 and export 5000, and so on.', 'import-users-from-csv-with-meta' ); ?></span>
-					</td>
-				</tr>
-				<tr id="acui_format_wrapper" valign="top">
-					<th scope="row"><label for="format"><?php _e( 'File format', 'import-users-from-csv-with-meta' ); ?></label></th>
-					<td>
-						<?php $acui_formats = ACUI_Batch_Exporter::get_formats(); ?>
-						<?php ACUIHTML()->select( array(
-							'options' => $acui_formats,
-							'name' => 'format',
-							'show_option_all' => false,
-							'show_option_none' => false,
-							'selected' => array_key_exists( $settings->get( 'format' ), $acui_formats ) ? $settings->get( 'format' ) : 'csv',
-						) ); ?>
-						<?php if( count( $acui_formats ) < 2 ): ?>
-						<span class="description"><?php printf( __( 'You can also export to <strong>Excel (XLSX), OpenDocument (ODS) or XML</strong> with the <a href="%s" target="_blank">File Formats addon</a>.', 'import-users-from-csv-with-meta' ), esc_url( ACUIHelper()->premium_url( 'file-formats-addon', 'export-format-field' ) ) ); ?></span>
-						<?php endif; ?>
-					</td>
-				</tr>
-				<tr id="acui_delimiter_wrapper" valign="top">
-					<th scope="row"><?php _e( 'Delimiter', 'import-users-from-csv-with-meta' ); ?></th>
-					<td>
-                        <?php ACUIHTML()->select( array(
-                            'options' => ACUI_Helper::get_csv_delimiters_titles(),
-                            'name' => 'delimiter',
-                            'show_option_all' => false,
-                            'show_option_none' => false,
-							'selected' => $settings->get( 'delimiter' )
-                        )); ?>
 					</td>
 				</tr>
 				<tr id="acui_timestamp_wrapper" valign="top">
@@ -432,7 +436,7 @@ class ACUI_Exporter{
 			$( '#convert_timestamp, #order_fields_alphabetically, #double_encapsulate_serialized_values, #display_arrays_as_comma_separated_list_of_values' ).prop( 'checked', false );
 			$( '#datetime_format' ).prop( 'disabled', true );
 			$( '#export_password_hashes' ).prop( 'checked', true );
-			$( '#format' ).val( 'csv' ).trigger( 'change' );
+			$( 'input[name="format"][value="csv"]' ).prop( 'checked', true ).trigger( 'change' );
 		} );
 
 		$( '#convert_timestamp' ).on( 'click', function() {

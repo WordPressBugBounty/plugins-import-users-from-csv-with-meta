@@ -56,30 +56,10 @@ class ACUI_WooCommerce{
 	function documentation(){
 	?>
 		<tr valign="top">
-			<th scope="row"><?php _e( "WooCommerce is activated", 'import-users-from-csv-with-meta' ); ?></th>
-			<td><?php _e( "You can use those labels if you want to set data adapted to the WooCommerce default user columns", 'import-users-from-csv-with-meta' ); ?>
-				<ol>
-					<li>billing_first_name</li>
-					<li>billing_last_name</li>
-					<li>billing_company</li>
-					<li>billing_address_1</li>
-					<li>billing_address_2</li>
-					<li>billing_city</li>
-					<li>billing_postcode</li>
-					<li>billing_country</li>
-					<li>billing_state</li>
-					<li>billing_phone</li>
-					<li>billing_email</li>
-					<li>shipping_first_name</li>
-					<li>shipping_last_name</li>
-					<li>shipping_company</li>
-					<li>shipping_address_1</li>
-					<li>shipping_address_2</li>
-					<li>shipping_city</li>
-					<li>shipping_postcode</li>
-					<li>shipping_country</li>
-					<li>shipping_state</li>
-				</ol>
+			<th scope="row"><?php _e( "WooCommerce", 'import-users-from-csv-with-meta' ); ?></th>
+			<td>
+				<p><?php printf( __( 'The billing and shipping columns are in <a href="%s">All the columns you can use</a>.', 'import-users-from-csv-with-meta' ), '#columns' ); ?></p>
+				<p><?php _e( 'Countries and states have to be written with the codes of WooCommerce, for example US and CA for California. If you write the name, the checkout will not recognise it.', 'import-users-from-csv-with-meta' ); ?></p>
 			</td>
 		</tr>
 		<?php

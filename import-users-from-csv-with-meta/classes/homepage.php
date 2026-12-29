@@ -354,7 +354,7 @@ class ACUI_Homepage{
 								<label class="acui-file-source__option">
 									<input type="radio" name="acui_file_source" value="path">
 									<span class="acui-file-source__title"><?php _e( 'Use a URL or a file on this server', 'import-users-from-csv-with-meta' ); ?></span>
-									<span class="acui-file-source__hint"><?php _e( 'A link to a CSV or a path in uploads', 'import-users-from-csv-with-meta' ); ?></span>
+									<span class="acui-file-source__hint"><?php _e( 'A link to the file or a path in uploads', 'import-users-from-csv-with-meta' ); ?></span>
 								</label>
 								<label class="acui-file-source__option">
 									<input type="radio" name="acui_file_source" value="gsheet">
@@ -370,7 +370,12 @@ class ACUI_Homepage{
 										<span class="dashicons dashicons-upload" aria-hidden="true"></span>
 										<span class="acui-dropzone__text"><strong><?php _e( 'Drag your file here', 'import-users-from-csv-with-meta' ); ?></strong> <?php _e( 'or click to choose it', 'import-users-from-csv-with-meta' ); ?></span>
 										<span class="acui-dropzone__file" hidden></span>
-										<span class="acui-dropzone__formats"><?php printf( __( 'Accepted formats: %s', 'import-users-from-csv-with-meta' ), esc_html( strtoupper( implode( ', ', $acui_extensions ) ) ) ); ?></span>
+										<span class="screen-reader-text"><?php printf( __( 'Accepted formats: %s', 'import-users-from-csv-with-meta' ), esc_html( strtoupper( implode( ', ', $acui_extensions ) ) ) ); ?></span>
+										<span class="acui-dropzone__formats" aria-hidden="true">
+											<?php foreach( ACUI_File_Formats::get_format_tags( $acui_extensions ) as $extension => $tag ): ?>
+											<span class="acui-format-tag acui-format-tag--<?php echo esc_attr( $extension ); ?>"><?php echo esc_html( $tag ); ?></span>
+											<?php endforeach; ?>
+										</span>
 									</label>
 								</div>
 							</div>
@@ -386,7 +391,7 @@ class ACUI_Homepage{
 									<li><?php _e( 'Open the tab with your users, copy the link from the address bar and paste it here. That tab is the one imported.', 'import-users-from-csv-with-meta' ); ?></li>
 								</ol>
 								<ul id="acui_path_help" class="acui-path-help">
-									<li><?php _e( '<strong>A URL</strong> to a CSV file, for example <code>https://example.com/users.csv</code>', 'import-users-from-csv-with-meta' ); ?></li>
+									<li><?php _e( '<strong>A URL</strong> to a CSV, XLSX, ODS or XML file, for example <code>https://example.com/users.csv</code>', 'import-users-from-csv-with-meta' ); ?></li>
 									<li><?php printf( __( '<strong>A file on this server</strong> inside the uploads folder, for example %s. Files outside that folder are rejected for security reasons.', 'import-users-from-csv-with-meta' ), '<code>' . esc_html( $sample_path ) . '</code>' ); ?></li>
 								</ul>
 								<p class="acui-recurring-hint"><span class="dashicons dashicons-update" aria-hidden="true"></span>
@@ -404,9 +409,6 @@ class ACUI_Homepage{
 							<p class="acui-templates"><span class="dashicons dashicons-media-spreadsheet" aria-hidden="true"></span> <?php _e( 'No file yet? Download a template with example data:', 'import-users-from-csv-with-meta' ); ?> <?php echo ACUI_CSV_Templates::get_links_html(); ?></p>
 							<?php endif; ?>
 
-							<?php if( !is_plugin_active( 'import-export-users-customers-file-formats/import-export-users-customers-file-formats.php' ) ): ?>
-							<p class="description"><?php printf( __( 'You can also import <strong>XLSX, XLS, ODS or XML</strong> files with the <a href="%s" target="_blank">File Formats addon</a>.', 'import-users-from-csv-with-meta' ), esc_url( ACUIHelper()->premium_url( 'file-formats-addon', 'homepage-file-field' ) ) ); ?></p>
-							<?php endif; ?>
 						</td>
 					</tr>
 
@@ -528,14 +530,14 @@ class ACUI_Homepage{
 				</details>
 
 				<details id="acui_users_not_present_header"<?php echo $wizard ? ' class="acui-advanced"' : ''; ?>>
-				<summary><span class="acui-summary-label"><?php _e( 'Users not present in CSV file', 'import-users-from-csv-with-meta'); ?></span><span class="acui-summary-chevron">▼</span></summary>
+				<summary><span class="acui-summary-label"><?php _e( 'Users not present in the file', 'import-users-from-csv-with-meta'); ?></span><span class="acui-summary-chevron">▼</span></summary>
 				<table id="acui_users_not_present_wrapper" class="form-table">
 					<tbody>
 
 					<?php do_action( 'acui_homepage_before_users_not_present_rows' ); ?>
 
 					<tr id="acui_delete_users_wrapper" class="form-field form-required">
-						<th scope="row"><label for="delete_users_not_present"><?php _e( 'Delete users that are not present in the CSV?', 'import-users-from-csv-with-meta' ); ?></label></th>
+						<th scope="row"><label for="delete_users_not_present"><?php _e( 'Delete users that are not present in the file?', 'import-users-from-csv-with-meta' ); ?></label></th>
 						<td>
 							<div style="float:left; margin-top: 10px;">
 								<?php ACUIHTML()->checkbox( array( 'name' => 'delete_users_not_present', 'current' => 'yes', 'compare_value' => $settings->get( 'delete_users_not_present' ) ) ); ?>
@@ -554,7 +556,7 @@ class ACUI_Homepage{
 					</tr>
 
 					<tr id="acui_not_present_wrapper" class="form-field form-required">
-						<th scope="row"><label for="change_role_not_present"><?php _e( 'Change role of users that are not present in the CSV?', 'import-users-from-csv-with-meta' ); ?></label></th>
+						<th scope="row"><label for="change_role_not_present"><?php _e( 'Change role of users that are not present in the file?', 'import-users-from-csv-with-meta' ); ?></label></th>
 						<td>
 							<div style="float:left; margin-top: 10px;">
 								<?php ACUIHTML()->checkbox( array( 'name' => 'change_role_not_present', 'current' => 'yes', 'compare_value' => $settings->get( 'change_role_not_present' ) ) ); ?>
@@ -567,7 +569,7 @@ class ACUI_Homepage{
 									'show_option_none' => false,
 									'selected' => $settings->get( 'change_role_not_present_role' ),
 								)); ?>
-								<p class="description"><?php _e( 'After importing users from a CSV, users not present in the CSV can have their roles changed to a different role.', 'import-users-from-csv-with-meta' ); ?></p>
+								<p class="description"><?php _e( 'After importing users from a file, users not present in it can have their roles changed to a different role.', 'import-users-from-csv-with-meta' ); ?></p>
 							</div>
 						</td>
 					</tr>
@@ -679,9 +681,9 @@ class ACUI_Homepage{
 					<?php elseif( $wizard ): ?>
 					<p><?php _e( 'Your columns can have <strong>any name and any order</strong>: you match them with WordPress fields in the second step. The email is optional, because you are using the Allow No Email addon.', 'import-users-from-csv-with-meta' ); ?></p>
 					<?php elseif( apply_filters( 'acui_allow_no_email', false ) ): ?>
-					<p><?php _e( 'The CSV must have at least <strong>2 columns: username and email</strong>, in that order. Extra columns are matched by their header name. The email cells can be empty, because you are using the Allow No Email addon.', 'import-users-from-csv-with-meta' ); ?></p>
+					<p><?php _e( 'The file must have at least <strong>2 columns: username and email</strong>, in that order. Extra columns are matched by their header name. The email cells can be empty, because you are using the Allow No Email addon.', 'import-users-from-csv-with-meta' ); ?></p>
 					<?php else: ?>
-					<p><?php printf( __( 'The CSV must have at least <strong>2 columns: username and email</strong>, in that order. Extra columns are matched by their header name. Both fields are required unless you use <a href="%s">the Allow No Email addon</a>.', 'import-users-from-csv-with-meta' ), esc_url( ACUIHelper()->premium_url( 'allow-no-email-addon', 'homepage-sidebar' ) ) ); ?></p>
+					<p><?php printf( __( 'The file must have at least <strong>2 columns: username and email</strong>, in that order. Extra columns are matched by their header name. Both fields are required unless you use <a href="%s">the Allow No Email addon</a>.', 'import-users-from-csv-with-meta' ), esc_url( ACUIHelper()->premium_url( 'allow-no-email-addon', 'homepage-sidebar' ) ) ); ?></p>
 					<?php endif; ?>
 					<p><?php _e( 'Read the documentation on how <strong>passwords are managed</strong>. This plugin is <strong>case sensitive</strong>.', 'import-users-from-csv-with-meta' ); ?></p>
 					<?php do_action( 'acui_homepage_sidebar_info' ); ?>

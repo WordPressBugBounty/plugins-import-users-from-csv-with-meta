@@ -1,20 +1,20 @@
 === Import and export users and customers ===
 Contributors: carazo
 Donate link: https://codection.com/go/donate-import-users-from-csv-with-meta/
-Tags: import users, export users, csv, migrate users, bulk import
+Tags: import users, export users, delete users, excel, migrate users
 Requires at least: 5.5
 Tested up to: 7.2
-Stable tag: 3.3.5
+Stable tag: 3.4.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
-Bulk import and export WordPress users and WooCommerce customers from CSV, including roles, passwords and any custom meta.
+Import and export WordPress users and WooCommerce customers with Excel, CSV, ODS or XML files, including roles, passwords and custom meta.
 
 == Description ==
 
 **Try it in your browser: click "Live Preview" above to open a demo site and import one of the example files in a few clicks.**
 
-Import, export and migrate WordPress users and WooCommerce customers with a CSV file. A step by step assistant matches the columns of any file with WordPress and WooCommerce fields, shows you a preview of what will happen and imports thousands of users in batches, keeping their roles, passwords and custom fields.
+Import, export and migrate WordPress users and WooCommerce customers with an Excel (XLSX), CSV, OpenDocument (ODS) or XML file. A step by step assistant matches the columns of any file with WordPress and WooCommerce fields, shows you a preview of what will happen and imports thousands of users in batches, keeping their roles, passwords and custom fields.
 
 ✅ Tested with WordPress 7.2 and WooCommerce 11.3
 
@@ -22,7 +22,13 @@ Import, export and migrate WordPress users and WooCommerce customers with a CSV 
 
 ✅ Free, with optional premium add-ons for special needs
 
-### 🆕 New in 3.3
+### 🆕 New in 3.4
+
+*   **Import Excel (XLSX), OpenDocument (ODS) and XML files** as they are, without converting them to CSV: in the assistant, the recurring import, the front-end form and WP-CLI. Dates and leading zeros are kept
+*   **Export to Excel (XLSX), OpenDocument (ODS) or XML**, also from the shortcode and WP-CLI. Until now this needed a premium add-on, and now it is free
+*   **Manage users in a spreadsheet**: see and edit your users in a table like Excel, with their role, billing details and custom fields. Filter them by role, registration date, last activity, custom field or without orders, and edit, download or delete many at once
+
+### New in 3.3
 
 *   **Start with an example**: try the importer with ready-made files (users from a spreadsheet, WooCommerce customers, users moved from another WordPress with their passwords, an Excel file in another language, an update of existing users) and see the column matching and the preview before preparing your own file. Nothing is imported from an example, and the panel can be closed
 *   **Move users from Shopify, Magento, Ghost, Mailchimp or another WordPress**: the assistant recognises the export file of these platforms and matches its columns for you, with WooCommerce billing fields, registration dates and the Customer role
@@ -36,7 +42,6 @@ Import, export and migrate WordPress users and WooCommerce customers with a CSV 
 *   **Add a field with the same value for every user**, for data that is not in the file
 *   **Choose the columns of the export** by checking them, drag them to change their order and rename them
 *   **Export specific users**, searching them by email, username or name, and sort or limit the export
-*   **Export to Excel (XLSX), OpenDocument (ODS) or XML** with the File Formats addon, also from the shortcode and the recurring exports
 *   **History** of the last 100 imports and exports, with who made them, the file and the result
 
 ### 📥 Import users and customers
@@ -45,11 +50,11 @@ Import, export and migrate WordPress users and WooCommerce customers with a CSV 
 *   **Preview before importing**: how many users will be created, updated or skipped, every row with an error and why, and a warning before any user is deleted. Nothing is saved until you start the import
 *   **Download the rows with errors** as a CSV, fix them and import them again
 *   **Update existing users** matched by ID, username or email, or skip them
-*   **Keep passwords** when you migrate from another WordPress site, or generate new ones
+*   **Migrate users with passwords** from another WordPress site, so they keep the one they had, or generate new ones
 *   **Roles**: one or several roles per user from a column of the file, or a default role
 *   **Welcome email** with a customizable template, wildcards and a test button
 *   **Large files** are imported in batches, so they do not time out
-*   **Files saved from Excel just work**: the encoding (UTF-8 or Windows-1252) and the delimiter are detected for you
+*   **Excel (XLSX), OpenDocument (ODS), XML and CSV files**. In the CSV files, the encoding (UTF-8 or Windows-1252) and the delimiter are detected for you
 *   **Templates**: download a CSV with example data for users or WooCommerce customers
 *   **From your computer, a URL, Google Sheets or a file on the server**
 *   Import from the front-end with the `[import-users]` shortcode
@@ -62,6 +67,21 @@ Import, export and migrate WordPress users and WooCommerce customers with a CSV 
 *   Export password hashes so users keep their passwords in another site
 *   Sort the users and split big exports into several files
 *   Export from the front-end with the `[export-users]` shortcode
+
+### 🛒 WooCommerce customers
+
+*   **Export WooCommerce customers** with their billing and shipping details, and download your customer list in Excel or CSV for your CRM, your accounting or your newsletter
+*   **Import WooCommerce customers** from another store or program, with their addresses, phone numbers and Customer role
+*   **Guest customers** too: the people who bought without creating an account, with the details of their last order
+*   **Edit the billing and shipping details** of many customers at once in a spreadsheet, with the countries and states of WooCommerce
+
+### 🧹 Delete and clean up users
+
+*   **Bulk delete users** by role, email, registration date or custom field
+*   **Find spam users**: accounts without WooCommerce orders, posts or comments, or registered between two dates
+*   **Find inactive users** by the date of their last activity
+*   **Download a copy** of the users before you delete them, in case you need to create them again
+*   Administrators and your own user are never included
 
 ### ⏱️ Automation
 
@@ -109,9 +129,8 @@ Import, export and migrate WordPress users and WooCommerce customers with a CSV 
 ### ⭐ Premium add-ons
 
 *   [Allow No Email](https://import-wp.com/plugins/allow-no-email-addon/?utm_source=wordpress.org&utm_medium=import-users-from-csv-with-meta&utm_campaign=readme): import users who do not have an email address
-*   [File Formats](https://import-wp.com/plugins/file-formats-addon/?utm_source=wordpress.org&utm_medium=import-users-from-csv-with-meta&utm_campaign=readme): import XLSX, XLS and ODS spreadsheets and XML files directly, without converting them to CSV, and export to XLSX, ODS and XML
 *   [Recurring Import](https://import-wp.com/plugins/recurring-import-addon/?utm_source=wordpress.org&utm_medium=import-users-from-csv-with-meta&utm_campaign=readme): unlimited scheduled import tasks, each with its own file, period, role and notification email, and the columns of each file mapped like in the import assistant
-*   [Recurring Export](https://import-wp.com/plugins/recurring-export-addon/?utm_source=wordpress.org&utm_medium=import-users-from-csv-with-meta&utm_campaign=readme): unlimited scheduled export tasks, each saved to a folder of your server or sent by FTP, with its own filters, sorting and columns, WooCommerce guest customers and the XLSX, ODS and XML formats of the File Formats add-on
+*   [Recurring Export](https://import-wp.com/plugins/recurring-export-addon/?utm_source=wordpress.org&utm_medium=import-users-from-csv-with-meta&utm_campaign=readme): unlimited scheduled export tasks, each saved to a folder of your server or sent by FTP, with its own filters, sorting and columns, WooCommerce guest customers and the XLSX, ODS and XML formats
 *   [Dokan](https://import-wp.com/plugins/dokan-addon/?utm_source=wordpress.org&utm_medium=import-users-from-csv-with-meta&utm_campaign=readme): import Dokan marketplace vendors
 *   [LearnDash](https://import-wp.com/plugins/learndash-addon/?utm_source=wordpress.org&utm_medium=import-users-from-csv-with-meta&utm_campaign=readme): move LearnDash students between sites with their groups, courses, lessons and topics completed, quiz results and completion dates
 *   [Tutor LMS](https://import-wp.com/plugins/tutor-lms-addon/?utm_source=wordpress.org&utm_medium=import-users-from-csv-with-meta&utm_campaign=readme): move Tutor LMS students between sites with their enrolled courses, lessons completed, quiz results and completion dates, and instructors with their courses
@@ -125,7 +144,7 @@ Import, export and migrate WordPress users and WooCommerce customers with a CSV 
 
 Go to _Tools > Import and export users and customers_ and follow the five steps:
 
-1. **File**: choose a CSV from your computer, a URL, Google Sheets or a file in your uploads folder
+1. **File**: choose an Excel, CSV, ODS or XML file from your computer, a URL, Google Sheets or a file in your uploads folder
 2. **Columns**: check how each column will be imported, and transform values if you need to
 3. **Options**: default role, existing users and welcome email
 4. **Preview**: see what will happen and fix the rows with errors
@@ -156,11 +175,21 @@ Go to _Tools > Import and export users and customers_ and follow the five steps:
 
 = What file formats can I import? =
 
-CSV files, in UTF-8 or in the Windows-1252 encoding used by Excel, with any delimiter (comma, semicolon, tab...). The encoding and the delimiter are detected automatically. To import XLSX, XLS or ODS spreadsheets or XML files directly, use the [File Formats add-on](https://import-wp.com/plugins/file-formats-addon/?utm_source=wordpress.org&utm_medium=import-users-from-csv-with-meta&utm_campaign=readme).
+Excel (XLSX), OpenDocument (ODS), XML and CSV files. From a spreadsheet, the first sheet is imported. CSV files can be in UTF-8 or in the Windows-1252 encoding used by Excel, with any delimiter (comma, semicolon, tab...), and both are detected automatically. The old XLS format of Excel 2003 is not supported: open the file in Excel or LibreOffice and save it as XLSX.
 
 = Can I export to Excel? =
 
-The export creates a CSV file that Excel, LibreOffice and Google Sheets open directly. With the [File Formats add-on](https://import-wp.com/plugins/file-formats-addon/?utm_source=wordpress.org&utm_medium=import-users-from-csv-with-meta&utm_campaign=readme-faq-export) you can also choose Excel (XLSX), OpenDocument (ODS) or XML in the "File format" option of the export, in the shortcode (`[export-users format="xlsx"]`) and in the recurring exports.
+Yes. Choose Excel (XLSX), OpenDocument (ODS), XML or CSV in the "File format" option of the export, or in the shortcode with `[export-users format="xlsx"]`.
+
+= How do I bulk delete inactive or spam users? =
+
+Go to the "Manage users" tab and find them: by role, email, registration date, last activity or custom field, or users without WooCommerce orders, content or comments. Tick the ones you want to delete and press "Delete". Before deleting them you can download a copy (CSV, XLSX, ODS or XML), and that file can be imported to create them again. Administrators and your own user are never included.
+
+WordPress does not save when users log in, so the last activity comes from WooCommerce, or from the logins recorded since you turn on that option in the same tab. Users without any recorded activity are not included in that filter.
+
+= Can I edit many users at once, as in Excel? =
+
+Yes. The "Manage users" tab shows your users in a table: double click a cell to edit it, drag to fill, copy and paste from Excel or Google Sheets, or use "Bulk edit" to set or replace a value in many users. Choose the columns you need, such as the role, the billing details or any custom field. Nothing is saved until you press "Save changes", and you are told if a value changed on the site while you were editing it.
 
 = Do my columns need special names? =
 
@@ -169,6 +198,10 @@ No. In the second step of the assistant you match each column with a WordPress f
 = Can I import WooCommerce customers? =
 
 Yes. Use columns for the billing and shipping fields (billing_first_name, billing_phone, shipping_address_1...) or match your own columns with them in the assistant. You can download a WooCommerce template with example data from the first step.
+
+= How do I export my WooCommerce customer list? =
+
+Go to the "Export" tab, choose the Customer role and the Excel (XLSX) or CSV format, and download the file. It includes the billing and shipping details of each customer, and you can choose the columns. Check "WooCommerce guest customers" to add the people who bought without an account.
 
 = Can I export WooCommerce guest customers? =
 
@@ -300,16 +333,46 @@ Thank you! A review in wordpress.org helps a lot, and you can also [buy us a cof
 
 == Screenshots ==
 
-1. Step 1: start with an example, or choose a CSV from your computer, a URL, a file on the server or Google Sheets
-2. Step 2: a Shopify customer export recognised and its columns matched with WordPress and WooCommerce fields
-3. Step 3: role of the new users, users who already exist and welcome email
-4. Step 4: preview of the import, with the users that will be created or updated and the rows with errors
-5. Result of the import
-6. Export to move the users to another WordPress, with their passwords
-7. History of the imports and exports
-8. Welcome email template
+1. Manage users: a spreadsheet to see and edit your users, with their role, billing details and custom fields. The country and the state are chosen from a list
+2. Step 1: choose an Excel, CSV, ODS or XML file from your computer, a URL, a file on the server or Google Sheets
+3. Step 2: the columns of an Excel file recognised and matched with WordPress and WooCommerce fields
+4. Step 3: role of the new users, users who already exist and welcome email
+5. Step 4: preview of the import, with the users that will be created or updated and the rows with errors
+6. Result of the import
+7. A Shopify customer export, recognised and matched automatically
+8. Export to Excel, CSV, ODS or XML, choosing the columns
+9. History of the imports, exports and changes
+10. Welcome email template
 
 == Changelog ==
+
+= 3.4.0 - 2026-12-29 =
+*   New: import Excel (XLSX), OpenDocument (ODS) and XML files, without the File Formats addon, in the import assistant, the classic screen, the recurring import, the front-end form and WP-CLI. The first sheet is read, with its dates and leading zeros. The addon is no longer needed
+*   New: export to Excel (XLSX), OpenDocument (ODS) and XML, also with the format attribute of the [export-users] shortcode and with WP-CLI
+*   New: the accepted formats are shown in the area where you drop the file, and the first example of the import assistant is an Excel (XLSX) file
+*   Improved: the file format of the export is chosen with buttons at the top of the screen, instead of a list at the end. CSV is still the default one
+*   Improved: the options about the users who are not present in the file, and the entries of this plugin in Tools > Import and Tools > Export, no longer talk only about CSV files
+*   New: the recurring import accepts local XLSX, ODS and XML files, and can move them when the import finishes
+*   New: "Manage users" tab, a spreadsheet to see and edit your users: names, email, role, WooCommerce billing and shipping details and custom fields. All the fields with data are shown, and you can choose the columns. The country and the state are chosen from the ones of WooCommerce. Edit in the cells, drag to fill, copy and paste from Excel, undo, edit in bulk, and find and replace. Nothing is saved until you press the button, and values changed by someone else in the meantime are not overwritten
+*   New: filters in the "Manage users" tab by role, email, username or name, registration date, last activity, custom field, without WooCommerce orders, without content, without comments or created by an import
+*   New: download or delete the users you choose in the "Manage users" tab. Before deleting them, a copy (CSV, XLSX, ODS or XML) is offered to create them again if needed, the number of users has to be typed to confirm, and administrators and your own user are never included
+*   New: the changes and deletions made in the "Manage users" tab are shown in the history
+*   New: option in the "Manage users" tab to record the date of the last login of each user. It is off by default
+*   New: "Manage" button in the Users screen of WordPress and "Manage users" link in the list of plugins. After updating, a notice in the Users screen and in the plugin tells what is new. It can be closed forever, and new installations do not show it
+*   New: the note about moving the WooCommerce orders has a button to close it, and it is not shown again to that user for a year
+*   Improved: the export has no role chosen by default, so all the users are exported. Until now "Subscriber" was chosen and the users with other roles, such as the customers of a shop, were left out if you did not notice it. If you already exported before, your last role is still remembered
+*   Fixed: an empty value in the list of roles exported no users instead of all of them
+*   Removed: the card and the sidebar line about the AI Assistants (MCP) add-on in the import and export screens. It is now only mentioned in the "More..." tab
+*   Removed: the line about the Sync add-on in the sidebar of the import screen
+*   Improved: "Documentation" tab rewritten, with an index, a search box, a table with all the columns of your site and their names ready to copy, common problems, and the import assistant, the file formats and the "Manage users" tab explained
+*   Fixed: the documentation said that users with an empty or wrong role got the default one, but those rows are skipped
+*   Fixed: users without any role were exported with an empty role, so they were skipped when the file was imported in another site. Now they are exported with no_role
+*   Fixed: values that start with +, -, = or @, such as phone numbers with the international prefix, kept the protective quote (') when a complete export of this plugin was imported from the classic screen, the front-end form, the recurring import or WP-CLI
+*   Fixed: exports with many values that start with +, -, = or @ (phone numbers, for example) could become slower and slower, mainly in recurring exports and WP-CLI, because the list of protected values was never emptied
+*   Improved: a damaged, incomplete or password protected spreadsheet or XML file is never imported in part: the import stops with a message and no user is deleted or changed
+*   Improved: uploading an XLS file (Excel 2003 and earlier) explains how to save it as XLSX
+*   Fixed: the import counted the rows endlessly, filling the error log, when the file could not be opened
+*   Developers: new action acui_manage_user_saved and new filters acui_manage_columns, acui_show_whats_new, acui_manage_protected_users, acui_import_xml_records, acui_spreadsheet_max_size, acui_export_no_role_value, acui_export_xml_root, acui_export_xml_item and acui_export_sheet_name
 
 = 3.3.5 - 2026-12-27 =
 *   Fixed: when the file has no password column, the passwords of existing users are never changed. Until now the recurring import, WP-CLI and any import with "Update passwords for existing users" enabled gave them a new random password in each run. New users still get a generated password
@@ -2328,6 +2391,9 @@ Michael Finkenberger
 *   First release
 
 == Upgrade Notice ==
+
+= 3.4.0 =
+Edit your users in a spreadsheet (Tools > Import and export users and customers > Manage users), and import and export Excel (XLSX), ODS and XML files for free, without any addon.
 
 = 3.1.0 =
 Export WooCommerce guest customers, choose the columns and the file format of the export, transform values while importing and see the history of imports and exports.

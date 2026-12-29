@@ -48,7 +48,7 @@
 				filename: filename,
 				current_url: window.location.href,
 				step: step,
-				format: $this.$form.find( '[name="format"]' ).val(),
+				format: $this.$form.find( '[name="format"]' ).not( ':radio:not(:checked)' ).val(),
 				delimiter: $this.$form.find( '[name="delimiter"]' ).val(),
 				role: $this.$form.find( '[name="role[]"]' ).val(),
 				from: $this.$form.find( '[name="from"]' ).val(),
@@ -299,9 +299,22 @@
 	}
 
 	function toggleDelimiter() {
-		$( '#acui_delimiter_wrapper' ).toggle( $format.val() === 'csv' );
+		$( '#acui_delimiter_wrapper' ).toggle( $format.filter( ':checked' ).val() === 'csv' );
 	}
 
 	$format.on( 'change', toggleDelimiter );
 	toggleDelimiter();
+
+    $(document).on('click', '.acui-orders-notice__close', function () {
+        var $notice = $(this).closest('.acui-orders-notice');
+
+        $.post(ajaxurl, {
+            action: 'acui_dismiss_orders_notice',
+            security: $(this).data('nonce')
+        });
+
+        $notice.slideUp('fast', function () {
+            $notice.remove();
+        });
+    });
 })( jQuery );

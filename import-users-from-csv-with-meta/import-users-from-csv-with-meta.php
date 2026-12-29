@@ -3,7 +3,7 @@
 Plugin Name:	Import and export users and customers
 Plugin URI:		https://www.codection.com
 Description:	Using this plugin you will be able to import and export users or customers choosing many options and interacting with lots of other plugins
-Version:		3.3.5
+Version:		3.4.0
 Author:			codection
 Author URI: 	https://codection.com
 License:     	GPLv2 or later
@@ -14,7 +14,7 @@ Domain Path: /languages
 if ( ! defined( 'ABSPATH' ) ) 
 	exit;
 
-define( 'ACUI_VERSION', '3.3.5' );
+define( 'ACUI_VERSION', '3.4.0' );
 
 if( !defined( 'ACUI_IMPORT_BATCH_SIZE' ) )
 	define( 'ACUI_IMPORT_BATCH_SIZE', 100 );
@@ -61,6 +61,7 @@ class ImportExportUsersCustomers{
 		global $acui_import, $acui_exporter, $acui_frontend;
 		add_action( 'admin_menu', array( $this, 'menu' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'admin_enqueue_scripts' ), 10, 1 );
+		add_action( 'wp_login', array( $this, 'record_login' ), 10, 2 );
 		add_filter( 'plugin_action_links', array( $this, 'action_links' ), 10, 2 );
 		add_filter( 'plugin_row_meta', array( $this, 'plugin_row_meta' ), 10, 2 );
 		add_filter( 'wp_check_filetype_and_ext', array( $this, 'wp_check_filetype_and_ext' ), PHP_INT_MAX, 4 );
@@ -91,6 +92,11 @@ class ImportExportUsersCustomers{
 			include_once( plugin_dir_path( __FILE__ ) . "lib/action-scheduler/action-scheduler.php" );
 	}
 	
+	function record_login( $user_login, $user = null ){
+		if( get_option( 'acui_record_last_login' ) === 'yes' )
+			ACUI_Manage::record_login( $user_login, $user );
+	}
+
 	function load_all_files(){
 		$all = is_admin() || wp_doing_ajax() || wp_doing_cron() || ( defined( 'WP_CLI' ) && WP_CLI ) || $this->is_rest_request();
 
@@ -209,6 +215,9 @@ class ImportExportUsersCustomers{
 			'acui_examples',
 			'acui_exclude_from_export',
 			'acui_exporter',
+			'acui_file_formats',
+			'acui_file_formats_reader',
+			'acui_file_formats_writer',
 			'acui_force_reset_password',
 			'acui_frontend',
 			'acui_groups',
@@ -221,6 +230,8 @@ class ImportExportUsersCustomers{
 			'acui_indeedmembershippro',
 			'acui_learndash',
 			'acui_mcp_card',
+			'acui_manage',
+			'acui_users_sheet',
 			'acui_melapressloginsecurity',
 			'acui_metakeys',
 			'acui_metakeys_table',
@@ -237,6 +248,7 @@ class ImportExportUsersCustomers{
 			'acui_tutor_lms',
 			'acui_ultimate_member',
 			'acui_wcf',
+			'acui_whats_new',
 			'acui_wpml',
 			'acui_wpua',
 			'acui_wpum_groups',
@@ -278,8 +290,16 @@ class ImportExportUsersCustomers{
 		$loaded = true;
 	}
 
-	static function activate(){
+	static function activate( $network_wide = false ){
 		include_once( 'classes/options.php' );
+
+		if( get_option( 'acui_columns' ) === false ){
+			if( is_multisite() && $network_wide )
+				add_site_option( 'acui_first_version', ACUI_VERSION );
+			else
+				add_option( 'acui_first_version', ACUI_VERSION, '', false );
+		}
+
 		$acui_default_options_list = ACUI_Options::get_default_list();
 			
 		foreach ( $acui_default_options_list as $key => $value) {
@@ -315,6 +335,10 @@ class ImportExportUsersCustomers{
 				ACUI_Exporter::enqueue();
 			}
 
+			if( isset( $_GET['tab'] ) && $_GET['tab'] == 'manage' ){
+				ACUI_Manage::enqueue();
+			}
+
 			if( !isset( $_GET['tab'] ) || $_GET['tab'] == 'homepage' ){
 				ACUI_Import::enqueue();
 				ACUI_Wizard::enqueue();
@@ -331,6 +355,9 @@ class ImportExportUsersCustomers{
 					'export_url' => get_admin_url( null, 'tools.php?page=acui&tab=export' ),
 					'export_title' => __( 'Export users using Import and Export Users and Customers', 'import-users-from-csv-with-meta' ),
 					'export_label' => __( 'Export', 'import-users-from-csv-with-meta' ),
+					'manage_url' => ACUI_Whats_New::current_user_can_open() ? ACUI_Whats_New::manage_url() : '',
+					'manage_title' => __( 'Edit your users in a spreadsheet using Import and Export Users and Customers', 'import-users-from-csv-with-meta' ),
+					'manage_label' => __( 'Manage', 'import-users-from-csv-with-meta' ),
 				)
 			);
 			wp_enqueue_script( 'acui_js' );
@@ -346,6 +373,9 @@ class ImportExportUsersCustomers{
 
 			if( current_user_can( apply_filters( 'acui_export_capability', 'edit_users' ) ) )
 				$new_links[] = sprintf( __( '<a href="%s">Export</a>', 'import-users-from-csv-with-meta' ), esc_url( get_admin_url( null, 'tools.php?page=acui&tab=export' ) ) );
+
+			if( ACUI_Whats_New::current_user_can_open() )
+				$new_links[] = '<a href="' . esc_url( ACUI_Whats_New::manage_url() ) . '">' . esc_html__( 'Manage users', 'import-users-from-csv-with-meta' ) . '</a>';
 
 			return array_merge( $new_links, $links );
 		}

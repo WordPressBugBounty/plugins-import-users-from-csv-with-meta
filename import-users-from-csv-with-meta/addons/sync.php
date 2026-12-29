@@ -10,7 +10,6 @@ class ACUI_Sync_Promo{
 		add_action( 'acui_tab_action_sync', array( $this, 'tab_page' ) );
 		add_action( 'acui_export_start', array( $this, 'card_export' ), 20 );
 		add_action( 'acui_cron_start', array( $this, 'card_cron' ) );
-		add_action( 'acui_homepage_sidebar_info', array( $this, 'sidebar' ) );
 		add_action( 'admin_post_acui_dismiss_sync_card', array( $this, 'dismiss' ) );
 	}
 
@@ -113,14 +112,6 @@ class ACUI_Sync_Promo{
 				</div>
 			</div>
 		</div>
-		<?php
-	}
-
-	function sidebar(){
-		if( self::addon_active() || !self::can_buy() )
-			return;
-		?>
-		<p><span class="dashicons dashicons-update" style="color:#007c89;" aria-hidden="true"></span> <?php printf( __( 'Moving users between your sites again and again? Keep them in sync in real time with the <a href="%s" target="_blank">Sync addon</a>.', 'import-users-from-csv-with-meta' ), esc_url( $this->url( 'homepage-sidebar-sync' ) ) ); ?></p>
 		<?php
 	}
 

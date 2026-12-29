@@ -38,6 +38,8 @@ class ACUI_Batch_Exporter{
     protected $woocommerce_default_user_meta_keys;
     protected $other_non_date_keys;
     
+    protected $bad_character_formulas_values_cleaned = array();
+
     function __construct() {
         add_filter( 'acui_export_columns', array( $this, 'maybe_order_columns_alphabetacally' ), 10, 2 );
 		add_filter( 'acui_export_data', array( $this, 'maybe_double_encapsulate_serialized_values' ), 8, 3 );
@@ -201,7 +203,7 @@ class ACUI_Batch_Exporter{
 	}
 
     function set_role( $role ){
-        $this->role = $role;
+        $this->role = array_values( array_filter( array_map( 'trim', array_filter( is_array( $role ) ? $role : explode( ',', (string) $role ), 'is_string' ) ), 'strlen' ) );
     }
 
     function get_role(){
@@ -813,11 +815,13 @@ class ACUI_Batch_Exporter{
     function generate_file() {
         if( 1 === $this->get_page() ){
 			@unlink( $this->get_file_path() );
+			delete_transient( 'acui_export_bad_character_formulas_values_cleaned' );
 
 			$this->get_file();
 		}
 		$this->prepare_data_to_export();
 		$this->write_csv_data( $this->get_csv_data() );
+		$this->save_bad_character_formulas_values_cleaned();
 	}
 
     function calculate_total(){
@@ -978,7 +982,7 @@ class ACUI_Batch_Exporter{
 			}
 
             if( count( $this->get_filtered_columns() ) == 0 || in_array( 'role', $this->get_filtered_columns() ) )
-			    $row['role'] = implode( ',', ACUIHelper()->get_roles_by_user_id( $user ) );
+			    $row['role'] = $this->get_role_value( $user );
 
 			foreach ( $this->get_user_meta_keys() as $key ) {
 				$row[ $key ] = $this->prepare( $key, get_user_meta( $user, $key, true ), $this->get_datetime_format(), $user );
@@ -1054,6 +1058,12 @@ class ACUI_Batch_Exporter{
 		}
 	}
 
+    function get_role_value( $user ){
+        $roles = ACUIHelper()->get_roles_by_user_id( $user );
+
+        return empty( $roles ) ? (string) apply_filters( 'acui_export_no_role_value', 'no_role', $user ) : implode( ',', $roles );
+    }
+
     function prepare( $key, $value, $datetime_format = '', $user = 0 ){
 		$original_value = $value;
 
@@ -1064,7 +1074,7 @@ class ACUI_Batch_Exporter{
         }
 
 		if( $key == 'role' ){
-			return implode( ',', ACUIHelper()->get_roles_by_user_id( $user ) );
+			return $this->get_role_value( $user );
 		}
 
 		if( 
@@ -1112,12 +1122,19 @@ class ACUI_Batch_Exporter{
 	}
 
 	function add_bad_character_formulas_values_cleaned( $key, $value, $user ){
+		$this->bad_character_formulas_values_cleaned[] = array( 'key' => $key, 'value' => $value, 'user_id' => $user );
+	}
+
+	function save_bad_character_formulas_values_cleaned(){
+		if( empty( $this->bad_character_formulas_values_cleaned ) )
+			return;
+
 		$current = get_transient( 'acui_export_bad_character_formulas_values_cleaned' );
 		if( !is_array( $current ) )
 			$current = array();
 
-		$current[] = array( 'key' => $key, 'value' => $value, 'user_id' => $user );
-		set_transient( 'acui_export_bad_character_formulas_values_cleaned', $current );
+		set_transient( 'acui_export_bad_character_formulas_values_cleaned', array_merge( $current, $this->bad_character_formulas_values_cleaned ), HOUR_IN_SECONDS );
+		$this->bad_character_formulas_values_cleaned = array();
 	}
 
     function is_valid_timestamp( $timestamp ){
@@ -1152,7 +1169,7 @@ class ACUI_Batch_Exporter{
             set_transient( 'acui_export_user_meta_keys', $usermeta, HOUR_IN_SECONDS );
         }
 
-		$excluded = (array) apply_filters( 'acui_export_excluded_meta_keys', array( 'role', 'source_user_id', 'session_tokens', '_application_passwords', 'mcp_adapter_sessions' ) );
+		$excluded = (array) apply_filters( 'acui_export_excluded_meta_keys', array( 'role', 'source_user_id', 'session_tokens', '_application_passwords', 'mcp_adapter_sessions', 'acui_manage_layout', 'acui_manage_opened', 'acui_whats_new_seen', 'acui_orders_notice_hidden_until' ) );
 
 	  	foreach( $usermeta as $key => $value) {
 			if( in_array( $value["meta_key"], $excluded, true ) )

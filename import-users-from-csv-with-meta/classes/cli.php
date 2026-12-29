@@ -12,7 +12,7 @@ class ACUI_CLI{
 		$cli = new self();
 
 		WP_CLI::add_command( 'acui import', array( $cli, 'import' ), array(
-			'shortdesc' => __( 'Import users and customers from a CSV file (or any format your addons support).', 'import-users-from-csv-with-meta' ),
+			'shortdesc' => __( 'Import users and customers from a CSV, XLSX, ODS or XML file.', 'import-users-from-csv-with-meta' ),
 			'synopsis' => array(
 				array( 'type' => 'positional', 'name' => 'file', 'description' => __( 'Path or URL of the file.', 'import-users-from-csv-with-meta' ) ),
 				array( 'type' => 'assoc', 'name' => 'role', 'optional' => true, 'description' => __( 'Role for the users when the file has no role column. Several roles separated by commas.', 'import-users-from-csv-with-meta' ) ),
@@ -40,7 +40,7 @@ class ACUI_CLI{
 			'shortdesc' => __( 'Export users and customers to a file.', 'import-users-from-csv-with-meta' ),
 			'synopsis' => array(
 				array( 'type' => 'assoc', 'name' => 'file', 'optional' => true, 'description' => __( 'Where to save the file. Without it, the file is written to the standard output.', 'import-users-from-csv-with-meta' ) ),
-				array( 'type' => 'assoc', 'name' => 'format', 'optional' => true, 'default' => 'csv', 'description' => __( 'csv, or xlsx, ods and xml with the File Formats addon.', 'import-users-from-csv-with-meta' ) ),
+				array( 'type' => 'assoc', 'name' => 'format', 'optional' => true, 'default' => 'csv', 'description' => __( 'csv, xlsx, ods or xml.', 'import-users-from-csv-with-meta' ) ),
 				array( 'type' => 'assoc', 'name' => 'role', 'optional' => true, 'description' => __( 'Only users with these roles, separated by commas.', 'import-users-from-csv-with-meta' ) ),
 				array( 'type' => 'assoc', 'name' => 'users', 'optional' => true, 'description' => __( 'Only these user IDs, separated by commas.', 'import-users-from-csv-with-meta' ) ),
 				array( 'type' => 'assoc', 'name' => 'from', 'optional' => true, 'description' => __( 'Only users registered from this date (YYYY-MM-DD).', 'import-users-from-csv-with-meta' ) ),
@@ -143,8 +143,8 @@ class ACUI_CLI{
 		if( !in_array( $extension, $this->allowed_extensions(), true ) ){
 			$message = sprintf( __( 'Files .%1$s cannot be imported. Allowed: %2$s.', 'import-users-from-csv-with-meta' ), $extension, implode( ', ', $this->allowed_extensions() ) );
 
-			if( in_array( $extension, array( 'xlsx', 'xls', 'ods', 'xml' ), true ) )
-				$message .= ' ' . sprintf( __( 'XLSX, XLS, ODS and XML files can be imported with the File Formats addon: %s', 'import-users-from-csv-with-meta' ), ACUIHelper()->premium_url( 'file-formats-addon', 'cli' ) );
+			if( $extension === 'xls' )
+				$message = ACUI_File_Formats::invalid_type_message( $extension );
 
 			WP_CLI::error( $message );
 		}
@@ -154,6 +154,11 @@ class ACUI_CLI{
 
 	function readable_file( $path ){
 		$readable = apply_filters( 'acui_import_file_path', $path, array() );
+
+		if( $readable === $path && ACUI_File_Formats::is_not_csv( ACUI_File_Formats::get_extension( $path ) ) ){
+			$this->cleanup();
+			WP_CLI::error( ACUI_File_Formats::unreadable_message( ACUI_File_Formats::get_extension( $path ) ) );
+		}
 
 		if( $readable !== $path && is_string( $readable ) && is_file( $readable ) && !in_array( $readable, $this->temp_files, true ) )
 			$this->temp_files[] = $readable;
@@ -450,9 +455,6 @@ class ACUI_CLI{
 
 		if( !array_key_exists( $format, ACUI_Batch_Exporter::get_formats() ) ){
 			$message = sprintf( __( 'The format %1$s is not available. Available: %2$s.', 'import-users-from-csv-with-meta' ), $format, implode( ', ', array_keys( ACUI_Batch_Exporter::get_formats() ) ) );
-
-			if( in_array( $format, array( 'xlsx', 'ods', 'xml' ), true ) )
-				$message .= ' ' . sprintf( __( 'Excel, OpenDocument and XML exports need the File Formats addon: %s', 'import-users-from-csv-with-meta' ), ACUIHelper()->premium_url( 'file-formats-addon', 'cli' ) );
 
 			WP_CLI::error( $message );
 		}

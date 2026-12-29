@@ -36,10 +36,14 @@ class ACUI_Cron{
 		if( strpos( $path_url, '://' ) !== false || strpos( $path_url, "\0" ) !== false || preg_match( '#^[a-z][a-z0-9+.-]*:(?![\\\\/])#i', $path_url ) )
 			return '';
 
-		if( strtolower( pathinfo( $path_url, PATHINFO_EXTENSION ) ) !== 'csv' )
+		if( !$this->is_allowed_extension( $path_url ) )
 			return '';
 
 		return $path_url;
+	}
+
+	function is_allowed_extension( $path ){
+		return in_array( strtolower( pathinfo( $path, PATHINFO_EXTENSION ) ), array_merge( array( 'csv' ), ACUI_File_Formats::get_extensions() ), true );
 	}
 
 	function clean_move_path_csv( $path ){
@@ -56,7 +60,7 @@ class ACUI_Cron{
 		if( preg_match( '#(?:^|/)\.\.(?:/|$)#', $path ) )
 			return '';
 
-		if( strtolower( pathinfo( $path, PATHINFO_EXTENSION ) ) !== 'csv' )
+		if( !$this->is_allowed_extension( $path ) )
 			return '';
 
 		return $path;
@@ -233,7 +237,7 @@ class ACUI_Cron{
 
 		$move_file_cron = get_option( "acui_move_file_cron");
 
-		if( $move_file_cron && ( empty( $result ) || !empty( $result['done'] ) ) ){
+		if( $move_file_cron && empty( $result['aborted'] ) && ( empty( $result ) || !empty( $result['done'] ) ) ){
 			$path_to_move = $this->clean_move_path_csv( get_option( "acui_cron_path_to_move") );
 			$path_to_source = $this->clean_move_source( $acui_import, $form_data[ "path_to_file" ] );
 			if( !empty( $path_to_move ) && !empty( $path_to_source ) ){
@@ -713,13 +717,13 @@ class ACUI_Cron{
 				</tbody>
 			</table>
 
-			<h2><?php _e( 'Users not present in CSV file', 'import-users-from-csv-with-meta'); ?></h2>
+			<h2><?php _e( 'Users not present in the file', 'import-users-from-csv-with-meta'); ?></h2>
 
 			<table class="form-table">
 				<tbody>
 
 				<tr class="form-field form-required">
-					<th scope="row"><label for="cron-delete-users"><?php _e( 'Delete users that are not present in the CSV?', 'import-users-from-csv-with-meta' ); ?></label></th>
+					<th scope="row"><label for="cron-delete-users"><?php _e( 'Delete users that are not present in the file?', 'import-users-from-csv-with-meta' ); ?></label></th>
 					<td>
 						<div style="float:left; margin-top: 10px;">
                             <?php ACUIHTML()->checkbox( array( 'name' => 'cron-delete-users', 'compare_value' => $cron_delete_users ) ); ?>
@@ -739,7 +743,7 @@ class ACUI_Cron{
 				</tr>
 
 				<tr class="form-field form-required">
-					<th scope="row"><label for="cron-change-role-not-present"><?php _e( 'Change role of users that are not present in the CSV?', 'import-users-from-csv-with-meta' ); ?></label></th>
+					<th scope="row"><label for="cron-change-role-not-present"><?php _e( 'Change role of users that are not present in the file?', 'import-users-from-csv-with-meta' ); ?></label></th>
 					<td>
 						<div style="float:left; margin-top: 10px;">
                             <?php ACUIHTML()->checkbox( array( 'name' => 'cron-change-role-not-present', 'compare_value' => $cron_change_role_not_present ) ); ?>
@@ -752,7 +756,7 @@ class ACUI_Cron{
                                 'show_option_all' => false,
                                 'show_option_none' => false,
                             )); ?>
-							<p class="description"><?php _e( 'After importing users from a CSV, users not present in the CSV can have their roles changed to a different role.', 'import-users-from-csv-with-meta' ); ?></p>
+							<p class="description"><?php _e( 'After importing users from a file, users not present in it can have their roles changed to a different role.', 'import-users-from-csv-with-meta' ); ?></p>
 						</div>
 					</td>
 				</tr>
@@ -859,7 +863,7 @@ class ACUI_Cron{
 
 			$( "[name='cron-delete-users']" ).change(function() {
 		        if( $ (this ).is( ":checked" ) ) {
-		            var returnVal = confirm("<?php _e( 'Are you sure you want to delete all users that are not present in the CSV? This action cannot be undone.', 'import-users-from-csv-with-meta' ); ?>");
+		            var returnVal = confirm("<?php _e( 'Are you sure you want to delete all users that are not present in the file? This action cannot be undone.', 'import-users-from-csv-with-meta' ); ?>");
 		            $( this ).prop( "checked", returnVal );
 		        }
 		    });

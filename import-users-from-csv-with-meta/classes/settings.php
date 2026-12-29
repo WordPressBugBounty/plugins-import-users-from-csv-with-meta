@@ -82,7 +82,7 @@ class ACUI_Settings{
             'export_common' => array(
                 'role' => array( 
                     'sanitization' => 'array_text',
-                    'default' => array( 'subscriber' )
+                    'default' => array()
                 ),
                 'columns' => array( 
                     'sanitization' => 'text',
@@ -253,7 +253,7 @@ class ACUI_Settings{
             if( !isset( $data[ $setting ] ) && $sanitize_type != 'checkbox' && $setting != 'role' )
                 continue;
 
-            $values[ $setting ] = isset( $data[ $setting ] ) ? $this->sanitize( $data[ $setting ], $sanitize_type ) : 'no';
+            $values[ $setting ] = isset( $data[ $setting ] ) ? $this->sanitize( $data[ $setting ], $sanitize_type ) : ( ( $setting === 'role' && $context === 'export_backend' ) ? array() : 'no' );
         }
 
         $options = get_option( $this->key );
