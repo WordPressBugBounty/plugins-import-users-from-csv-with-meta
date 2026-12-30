@@ -490,11 +490,45 @@ class ACUI_Helper{
         return $count;
     }
 
+    static function has_control_characters( $value ){
+        return is_array( $value ) || is_object( $value ) || preg_match( '/[\x00-\x1F\x7F]/', (string) $value ) === 1;
+    }
+
+    static function get_identity_error( $username, $email ){
+        if( self::has_control_characters( $username ) )
+            return __( 'The username contains line breaks, tabs or other characters that are not allowed, so this row is ignored', 'import-users-from-csv-with-meta' );
+
+        if( self::has_control_characters( $email ) )
+            return __( 'The email contains line breaks, tabs or other characters that are not allowed, so this row is ignored', 'import-users-from-csv-with-meta' );
+
+        return '';
+    }
+
+    static function normalize_login( $login ){
+        $login = remove_accents( trim( preg_replace( '/\s+/', ' ', (string) $login ) ) );
+
+        return function_exists( 'mb_strtolower' ) ? mb_strtolower( $login, 'UTF-8' ) : strtolower( $login );
+    }
+
+    static function get_match_error( $user, $username ){
+        if( self::normalize_login( $user->user_login ) === self::normalize_login( $username ) )
+            return '';
+
+        return sprintf( __( 'The username "%1$s" is not the same as the one of the existing user "%2$s", so this row is ignored', 'import-users-from-csv-with-meta' ), $username, $user->user_login );
+    }
+
+    static function get_email_match_error( $user, $email ){
+        if( strtolower( trim( $user->user_email ) ) === strtolower( trim( $email ) ) )
+            return '';
+
+        return sprintf( __( 'The email "%1$s" is not the same as the one of the existing user "%2$s", so this row is ignored', 'import-users-from-csv-with-meta' ), $email, $user->user_login );
+    }
+
     function maybe_update_email( $user_id, $email, $password, $update_emails_existing_users, $original_email, $first_name = '', $last_name = '' ){
         $user_object = get_user_by( 'id', $user_id );
 
-        $normalized_existing_email = strtolower( trim( $user_object->user_email ) );
-        $normalized_new_email = strtolower( trim( $email ) );
+        $normalized_existing_email = strtolower( trim( $user_object->user_email, ' ' ) );
+        $normalized_new_email = strtolower( trim( $email, ' ' ) );
 
         if( ( !empty( $normalized_existing_email ) && !empty( $normalized_new_email ) && $normalized_existing_email === $normalized_new_email ) || ( apply_filters( 'acui_allow_no_email', false ) && empty( $original_email ) ) )
             return $user_id;

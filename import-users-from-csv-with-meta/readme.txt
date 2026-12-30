@@ -4,7 +4,7 @@ Donate link: https://codection.com/go/donate-import-users-from-csv-with-meta/
 Tags: import users, export users, delete users, excel, migrate users
 Requires at least: 5.5
 Tested up to: 7.2
-Stable tag: 3.4.0
+Stable tag: 3.4.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -345,6 +345,12 @@ Thank you! A review in wordpress.org helps a lot, and you can also [buy us a cof
 10. Welcome email template
 
 == Changelog ==
+
+= 3.4.1 - 2026-12-30 =
+*   Security: Excel (XLSX) files are written and read without changing any text, and the rows whose username or email contains control characters (line breaks, tabs or others) are skipped with an error. We recommend updating as soon as possible
+*   Security: an existing user is only updated if the username or the email of the row is really the one of that user. Differences in uppercase, accents or spaces of the username are still accepted
+*   Security: the password of an existing user is not changed if the email of the row could not be updated or if a new user is created because the email is different
+*   New: the "Manage users" tab can be sorted by orders and by paying customer. The first click shows the customers with more orders, or the ones who have paid, at the top
 
 = 3.4.0 - 2026-12-29 =
 *   New: import Excel (XLSX), OpenDocument (ODS) and XML files, without the File Formats addon, in the import assistant, the classic screen, the recurring import, the front-end form and WP-CLI. The first sheet is read, with its dates and leading zeros. The addon is no longer needed
@@ -2391,6 +2397,9 @@ Michael Finkenberger
 *   First release
 
 == Upgrade Notice ==
+
+= 3.4.1 =
+Security release: it fixes the import and export of Excel (XLSX) files. Please update as soon as possible.
 
 = 3.4.0 =
 Edit your users in a spreadsheet (Tools > Import and export users and customers > Manage users), and import and export Excel (XLSX), ODS and XML files for free, without any addon.

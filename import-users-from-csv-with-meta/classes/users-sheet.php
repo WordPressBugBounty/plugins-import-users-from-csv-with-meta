@@ -24,7 +24,7 @@ class ACUI_Users_Sheet{
         );
 
         if( ACUI_Manage::has_woocommerce() ){
-            $columns['orders'] = array( 'label' => __( 'Orders', 'import-users-from-csv-with-meta' ), 'group' => 'WooCommerce', 'type' => 'number', 'width' => 90, 'readonly' => true );
+            $columns['orders'] = array( 'label' => __( 'Orders', 'import-users-from-csv-with-meta' ), 'group' => 'WooCommerce', 'type' => 'number', 'width' => 90, 'readonly' => true, 'sort' => 'orders', 'sort_first' => 'desc' );
 
             foreach( self::get_woocommerce_fields() as $key => $label )
                 $columns[ self::CUSTOM . $key ] = array( 'label' => $label, 'group' => 'WooCommerce', 'type' => 'text', 'width' => 160 );
@@ -34,7 +34,7 @@ class ACUI_Users_Sheet{
                 $columns[ self::CUSTOM . $type . '_state' ] = array( 'type' => 'state', 'country' => self::CUSTOM . $type . '_country' ) + $columns[ self::CUSTOM . $type . '_state' ];
             }
 
-            $columns[ self::CUSTOM . 'paying_customer' ] = array( 'label' => __( 'Paying customer', 'import-users-from-csv-with-meta' ), 'group' => 'WooCommerce', 'type' => 'text', 'width' => 140, 'readonly' => true );
+            $columns[ self::CUSTOM . 'paying_customer' ] = array( 'label' => __( 'Paying customer', 'import-users-from-csv-with-meta' ), 'group' => 'WooCommerce', 'type' => 'text', 'width' => 140, 'readonly' => true, 'sort' => 'paying_customer', 'sort_first' => 'desc' );
         }
 
         $columns[ self::CUSTOM . 'locale' ] = array( 'label' => __( 'Language', 'import-users-from-csv-with-meta' ), 'group' => $general, 'type' => 'select', 'width' => 130, 'options' => self::language_options() );
@@ -320,17 +320,26 @@ class ACUI_Users_Sheet{
         return strpos( $key, self::CUSTOM ) === 0 ? substr( $key, strlen( self::CUSTOM ) ) : $key;
     }
 
+    static function get_orders_queries( $ids = null ){
+        global $wpdb;
+
+        $list = $ids === null ? '' : implode( ',', array_merge( array( 0 ), array_map( 'absint', $ids ) ) );
+        $posts = $ids === null ? "pm.meta_value REGEXP '^[1-9][0-9]*$'" : "pm.meta_value IN ( '" . str_replace( ',', "','", $list ) . "' )";
+        $table = $ids === null ? 'customer_id > 0' : "customer_id IN ( $list )";
+        $queries = array( "SELECT CAST( pm.meta_value AS UNSIGNED ) AS id, COUNT(*) AS total FROM {$wpdb->postmeta} pm INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE pm.meta_key = '_customer_user' AND $posts AND p.post_type = 'shop_order' AND p.post_status NOT IN ( 'trash', 'auto-draft', 'wc-checkout-draft' ) GROUP BY CAST( pm.meta_value AS UNSIGNED )" );
+
+        if( ACUI_Manage::has_orders_table() )
+            $queries[] = "SELECT customer_id AS id, COUNT(*) AS total FROM {$wpdb->prefix}wc_orders WHERE $table AND type = 'shop_order' AND status NOT IN ( 'trash', 'auto-draft', 'wc-checkout-draft' ) GROUP BY customer_id";
+
+        return $queries;
+    }
+
     static function count_orders( $ids ){
         global $wpdb;
 
         $counts = array();
-        $list = implode( ',', array_merge( array( 0 ), array_map( 'absint', $ids ) ) );
-        $queries = array( "SELECT pm.meta_value AS id, COUNT(*) AS total FROM {$wpdb->postmeta} pm INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE pm.meta_key = '_customer_user' AND pm.meta_value IN ( '" . str_replace( ',', "','", $list ) . "' ) AND p.post_type = 'shop_order' AND p.post_status NOT IN ( 'trash', 'auto-draft', 'wc-checkout-draft' ) GROUP BY pm.meta_value" );
 
-        if( ACUI_Manage::has_orders_table() )
-            $queries[] = "SELECT customer_id AS id, COUNT(*) AS total FROM {$wpdb->prefix}wc_orders WHERE customer_id IN ( $list ) AND type = 'shop_order' AND status NOT IN ( 'trash', 'auto-draft', 'wc-checkout-draft' ) GROUP BY customer_id";
-
-        foreach( $queries as $query ){
+        foreach( self::get_orders_queries( $ids ) as $query ){
             foreach( (array) $wpdb->get_results( $query ) as $result )
                 $counts[ (int) $result->id ] = max( isset( $counts[ (int) $result->id ] ) ? $counts[ (int) $result->id ] : 0, (int) $result->total );
         }

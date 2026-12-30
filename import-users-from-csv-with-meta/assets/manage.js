@@ -503,7 +503,7 @@
 					/* translators: %s: column name */
 					'aria-label': sprintf( __( 'Sort by %s', 'import-users-from-csv-with-meta' ), column.label ),
 					onclick: () => {
-						state.layout.order = active && state.layout.order === 'asc' ? 'desc' : 'asc';
+						state.layout.order = active ? ( state.layout.order === 'asc' ? 'desc' : 'asc' ) : ( column.sort_first || 'asc' );
 						state.layout.sort = column.sort;
 						saveLayout();
 						loadIndex();

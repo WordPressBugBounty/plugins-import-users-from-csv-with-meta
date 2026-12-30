@@ -912,7 +912,14 @@ class ACUI_Import{
         $data[1] = ( $email == $data[1] ) ? $email : sprintf( __( 'Converted to: %s', 'import-users-from-csv-with-meta' ), $email );
 
         $user_id = 0;
-        
+        $email_failed = false;
+        $identity_error = ACUI_Helper::get_identity_error( $username, $email );
+
+        if( $identity_error !== '' ){
+            $errors[] = ACUIHelper()->new_error( $row, $identity_error );
+            return array( 'result' => 'ignored', 'user_id' => $user_id );
+        }
+
         $password_position = isset( $positions["password"] ) ? $positions["password"] : false;
         $password_changed = false;
         $password = ( $password_position === false ) ? wp_generate_password( apply_filters( 'acui_auto_password_length', 12 ), apply_filters( 'acui_auto_password_special_chars', true ), apply_filters( 'acui_auto_password_extra_special_chars', false ) ) : $data[ $password_position ];
@@ -998,13 +1005,10 @@ class ACUI_Import{
                 // we check if username is the same than in row
                 $user = get_user_by( 'ID', $id );
 
-                if( $user->user_login == $username ){
+                if( $user->user_login === (string) $username ){
                     $user_id = $id;
                     
-                    if( $password_position !== false && $password !== "" && $settings['update_allow_update_passwords'] == 'yes' && $user_id != get_current_user_id() && current_user_can( 'edit_user', $user_id ) ){
-                        wp_set_password( $password, $user_id );
-                        $password_changed = true;
-                    }
+                    $update_password = ( $password_position !== false && $password !== "" && $settings['update_allow_update_passwords'] == 'yes' && $user_id != get_current_user_id() && current_user_can( 'edit_user', $user_id ) );
 
                     $new_user_id = ACUIHelper()->maybe_update_email( $user_id, $email, $password, $settings['update_emails_existing_users'], $original_email, $first_name, $last_name );
                     if( empty( $new_user_id ) ){
@@ -1016,11 +1020,19 @@ class ACUI_Import{
                         $errors[] = ACUIHelper()->new_error( $row,  $new_user_id->get_error_message() );     
                         $data[0] = $new_user_id->get_error_message();
                         $created = false;
+                        $email_failed = true;
                     }
-                    elseif( $new_user_id == $user_id)
+                    elseif( $new_user_id == $user_id ){
+                        if( $update_password ){
+                            wp_set_password( $password, $user_id );
+                            $password_changed = true;
+                        }
+
                         $created = false;
+                    }
                     else{
                         $user_id = $new_user_id;
+                        $password_changed = $update_password;
                         $new_user = get_user_by( 'id', $new_user_id );
                         $data[0] = sprintf( __( 'Email has changed, new user created with username %s', 'import-users-from-csv-with-meta' ), $new_user->user_login );
                         $errors[] = ACUIHelper()->new_error( $row,  $data[0], 'notice' );
@@ -1052,11 +1064,15 @@ class ACUI_Import{
                 $errors[] = ACUIHelper()->new_error( $row,  sprintf( __( 'User with username "%s" exists, we ignore it', 'import-users-from-csv-with-meta' ), $username ), 'notice' );
                 return array( 'result' => 'ignored', 'user_id' => $user_id );
             }
-            
-            if( $password_position !== false && $password !== "" && $settings['update_allow_update_passwords'] == 'yes' && $user_id != get_current_user_id() && current_user_can( 'edit_user', $user_id ) ){
-                wp_set_password( $password, $user_id );
-                $password_changed = true;
+
+            $match_error = ACUI_Helper::get_match_error( $user_object, $username );
+
+            if( $match_error !== '' ){
+                $errors[] = ACUIHelper()->new_error( $row, $match_error );
+                return array( 'result' => 'ignored', 'user_id' => $user_id );
             }
+
+            $update_password = ( $password_position !== false && $password !== "" && $settings['update_allow_update_passwords'] == 'yes' && $user_id != get_current_user_id() && current_user_can( 'edit_user', $user_id ) );
 
             $new_user_id = ACUIHelper()->maybe_update_email( $user_id, $email, $password, $settings['update_emails_existing_users'], $original_email, $first_name, $last_name );
             if( empty( $new_user_id ) ){
@@ -1068,11 +1084,19 @@ class ACUI_Import{
                 $data[0] = $new_user_id->get_error_message();
                 $errors[] = ACUIHelper()->new_error( $row,  $data[0] );
                 $created = false;
+                $email_failed = true;
             }
-            elseif( $new_user_id == $user_id)
+            elseif( $new_user_id == $user_id ){
+                if( $update_password ){
+                    wp_set_password( $password, $user_id );
+                    $password_changed = true;
+                }
+
                 $created = false;
+            }
             else{
                 $user_id = $new_user_id;
+                $password_changed = $update_password;
                 $new_user = get_user_by( 'id', $new_user_id );
                 $data[0] = sprintf( __( 'Email has changed, new user created with username %s', 'import-users-from-csv-with-meta' ), $new_user->user_login );
                 $errors[] = ACUIHelper()->new_error( $row,  $data[0], 'warning' );     
@@ -1087,7 +1111,14 @@ class ACUI_Import{
 
             $user_object = get_user_by( "email", $email );
             $user_id = $user_object->ID;
-            
+
+            $match_error = ACUI_Helper::get_email_match_error( $user_object, $email );
+
+            if( $match_error !== '' ){
+                $errors[] = ACUIHelper()->new_error( $row, $match_error );
+                return array( 'result' => 'ignored', 'user_id' => $user_id );
+            }
+
             $data[0] = sprintf( __( 'User already exists as: %s (in this CSV file, it is called: %s)', 'import-users-from-csv-with-meta' ), $user_object->user_login, $username );
             $errors[] = ACUIHelper()->new_error( $row, $data[0], 'warning' );
 
@@ -1248,6 +1279,9 @@ class ACUI_Import{
                     }
                     elseif( strtolower( $headers[ $i ] ) == "user_pass" ){ // hashed pass
                         if( !$created && $settings['update_allow_update_passwords'] == 'no' )
+                            continue;
+
+                        if( $email_failed )
                             continue;
 
                         if( !$created && $user_id == get_current_user_id() )

@@ -1255,6 +1255,15 @@ class ACUI_Wizard{
             return $result;
         }
 
+        $identity_error = ACUI_Helper::get_identity_error( $row[0], $row[1] );
+
+        if( $identity_error !== '' ){
+            $result['result'] = 'errors';
+            $result['type'] = 'error';
+            $result['message'] = $identity_error;
+            return $result;
+        }
+
         $username = trim( (string) $row[0] );
         $original_email = trim( (string) $row[1] );
         $email = $original_email;
@@ -1374,6 +1383,15 @@ class ACUI_Wizard{
                 return $result;
             }
 
+            $match_error = ACUI_Helper::get_match_error( $user, $username );
+
+            if( $match_error !== '' ){
+                $result['result'] = 'errors';
+                $result['type'] = 'error';
+                $result['message'] = $match_error;
+                return $result;
+            }
+
             return $this->simulate_email_change( $result, $user, $email, $original_email, $settings );
         }
 
@@ -1384,6 +1402,15 @@ class ACUI_Wizard{
             if( $settings['update_existing_users'] === 'no' ){
                 $result['result'] = 'ignored';
                 $result['message'] = sprintf( __( 'The email %s already exists in the system but is used by a different user than the one indicated in the CSV', 'import-users-from-csv-with-meta' ), $email );
+                return $result;
+            }
+
+            $match_error = ACUI_Helper::get_email_match_error( $user, $email );
+
+            if( $match_error !== '' ){
+                $result['result'] = 'errors';
+                $result['type'] = 'error';
+                $result['message'] = $match_error;
                 return $result;
             }
 

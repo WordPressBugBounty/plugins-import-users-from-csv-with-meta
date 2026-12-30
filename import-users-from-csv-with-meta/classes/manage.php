@@ -217,6 +217,21 @@ class ACUI_Manage{
 
         $sorts = array( 'id' => 'u.ID', 'user_login' => 'u.user_login', 'user_email' => 'u.user_email', 'display_name' => 'u.display_name', 'registered' => 'u.user_registered' );
         $direction = $order === 'desc' ? 'DESC' : 'ASC';
+
+        if( self::has_woocommerce() && $sort === 'paying_customer' )
+            $sorts['paying_customer'] = "EXISTS ( SELECT 1 FROM {$wpdb->usermeta} m WHERE m.user_id = u.ID AND m.meta_key = 'paying_customer' AND m.meta_value = '1' )";
+
+        if( self::has_woocommerce() && $sort === 'orders' ){
+            $totals = array( '0' );
+
+            foreach( ACUI_Users_Sheet::get_orders_queries() as $number => $query ){
+                $sql .= " LEFT JOIN ( $query ) orders_$number ON orders_$number.id = u.ID";
+                $totals[] = "COALESCE( MAX( orders_$number.total ), 0 )";
+            }
+
+            $sorts['orders'] = 'GREATEST( ' . implode( ', ', $totals ) . ' )';
+        }
+
         $sort = isset( $sorts[ $sort ] ) ? $sorts[ $sort ] : 'u.ID';
 
         $ids = $wpdb->get_col( $sql . ' WHERE ' . implode( ' AND ', $where ) . " GROUP BY u.ID ORDER BY $sort $direction, u.ID $direction" );

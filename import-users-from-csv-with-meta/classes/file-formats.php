@@ -162,6 +162,7 @@ class ACUI_File_Formats_Reader{
     private $width = 0;
     private $written = 0;
     private $strings = array();
+    private $unescaped_texts = false;
     private $styles = array();
     private $date1904 = false;
 
@@ -290,6 +291,8 @@ class ACUI_File_Formats_Reader{
 
         if( $sheet === false )
             return false;
+
+        $this->unescaped_texts = $this->has_unescaped_texts();
 
         if( $this->zip->locateName( 'xl/styles.xml' ) !== false && !$this->read_styles() )
             return false;
@@ -540,7 +543,7 @@ class ACUI_File_Formats_Reader{
 
             case 'inlineStr':
             case 'str':
-                return self::decode_text( $raw );
+                return $this->unescaped_texts ? $raw : self::decode_text( $raw );
 
             case 'b':
                 return $raw === '1' ? 'TRUE' : 'FALSE';
@@ -603,8 +606,16 @@ class ACUI_File_Formats_Reader{
             return $text;
 
         return preg_replace_callback( '/_x(00[01][0-9A-F]|005F)_/', function( $matches ){
-            return chr( hexdec( $matches[1] ) );
+            $code = hexdec( $matches[1] );
+
+            return ( $code < 32 && !in_array( $code, array( 9, 10, 13 ), true ) ) ? $matches[0] : chr( $code );
         }, $text );
+    }
+
+    private function has_unescaped_texts(){
+        $workbook = $this->zip->getFromName( 'xl/workbook.xml', 4096 );
+
+        return is_string( $workbook ) && (bool) preg_match( '~^' . preg_quote( ACUI_File_Formats_Writer::WORKBOOK_START, '~' ) . '<sheets><sheet name="[^"]*" sheetId="1" r:id="rId1"/></sheets></workbook>$~D', $workbook );
     }
 
     private static function number( $raw ){
@@ -976,6 +987,8 @@ class ACUI_File_Formats_Reader{
 }
 
 class ACUI_File_Formats_Writer{
+    const WORKBOOK_START = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n" . '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">';
+
     static function get_mime_types(){
         return array(
             'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -1061,6 +1074,10 @@ class ACUI_File_Formats_Writer{
         return htmlspecialchars( $value, ENT_XML1 | ENT_QUOTES, 'UTF-8' );
     }
 
+    function xlsx_text( $value ){
+        return $this->xml( preg_replace( '/_(?=x[0-9A-Fa-f]{4}_)/', '_x005F_', $value ) );
+    }
+
     function column_letter( $index ){
         $letter = '';
 
@@ -1123,7 +1140,7 @@ class ACUI_File_Formats_Writer{
                 if( function_exists( 'mb_substr' ) && strlen( $value ) > 32767 )
                     $value = mb_substr( $value, 0, 32767, 'UTF-8' );
 
-                $xml .= '<c r="' . $reference . '" t="inlineStr"' . ( $is_header ? ' s="1"' : '' ) . '><is><t xml:space="preserve">' . $this->xml( $value ) . '</t></is></c>';
+                $xml .= '<c r="' . $reference . '" t="inlineStr"' . ( $is_header ? ' s="1"' : '' ) . '><is><t xml:space="preserve">' . $this->xlsx_text( $value ) . '</t></is></c>';
             }
 
             fwrite( $sheet, $xml . '</row>' );
@@ -1140,7 +1157,7 @@ class ACUI_File_Formats_Writer{
         $done = $this->save_zip( $destination, array(
             '[Content_Types].xml' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n" . '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
             '_rels/.rels' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n" . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
-            'xl/workbook.xml' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n" . '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="' . $this->xml( $this->get_sheet_name() ) . '" sheetId="1" r:id="rId1"/></sheets></workbook>',
+            'xl/workbook.xml' => self::WORKBOOK_START . '<fileVersion appName="acui"/><sheets><sheet name="' . $this->xml( $this->get_sheet_name() ) . '" sheetId="1" r:id="rId1"/></sheets></workbook>',
             'xl/_rels/workbook.xml.rels' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n" . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
             'xl/styles.xml' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n" . '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>',
             'xl/worksheets/sheet1.xml' => array( 'path' => $sheet_path ),
