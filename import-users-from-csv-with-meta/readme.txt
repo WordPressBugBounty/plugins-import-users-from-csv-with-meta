@@ -4,7 +4,7 @@ Donate link: https://codection.com/go/donate-import-users-from-csv-with-meta/
 Tags: import users, export users, delete users, excel, migrate users
 Requires at least: 5.5
 Tested up to: 7.2
-Stable tag: 3.4.1
+Stable tag: 3.4.2
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -345,6 +345,10 @@ Thank you! A review in wordpress.org helps a lot, and you can also [buy us a cof
 10. Welcome email template
 
 == Changelog ==
+
+= 3.4.2 - 2026-12-31 =
+*   Fixed: the "Manage users" tab did not show the users with a bbPress forum role
+*   Fixed: changing the role of a user in the "Manage users" tab keeps the bbPress forum role
 
 = 3.4.1 - 2026-12-30 =
 *   Security: Excel (XLSX) files are written and read without changing any text, and the rows whose username or email contains control characters (line breaks, tabs or others) are skipped with an error. We recommend updating as soon as possible

@@ -69,7 +69,7 @@ class ACUI_Users_Sheet{
         global $wpdb;
 
         $keys = (array) $wpdb->get_col( "SELECT DISTINCT meta_key FROM {$wpdb->usermeta} LIMIT 5000" );
-        $name = 'acui_manage_used_' . md5( get_current_blog_id() . implode( '|', $keys ) );
+        $name = 'acui_manage_used_' . md5( ACUI_VERSION . get_current_blog_id() . implode( '|', $keys ) );
         $used = get_transient( $name );
 
         if( is_array( $used ) )
@@ -277,7 +277,7 @@ class ACUI_Users_Sheet{
                 return (string) $user->ID;
 
             case 'role':
-                return implode( ',', $user->roles );
+                return implode( ',', array_diff( $user->roles, ACUI_Manage::get_forum_roles() ) );
 
             case 'registered':
                 return get_date_from_gmt( $user->user_registered, 'Y-m-d' );
@@ -508,7 +508,11 @@ class ACUI_Users_Sheet{
 
         if( isset( $writes['role'] ) ){
             $fresh = new WP_User( $user->ID );
+            $forum_roles = array_intersect( $fresh->roles, ACUI_Manage::get_forum_roles() );
             $fresh->set_role( $writes['role'] );
+
+            foreach( $forum_roles as $role )
+                $fresh->add_role( $role );
         }
 
         return $errors;

@@ -108,8 +108,16 @@ class ACUI_Manage{
         return $filters;
     }
 
+    static function get_forum_roles(){
+        if( !function_exists( 'bbp_get_dynamic_roles' ) )
+            return array();
+
+        return array_map( 'strval', array_keys( bbp_get_dynamic_roles() ) );
+    }
+
     static function get_protected_roles(){
-        $not_editable = array_diff( array_keys( wp_roles()->roles ), array_keys( ACUI_Helper::get_editable_roles( false ) ) );
+        $visible = array_diff( self::get_forum_roles(), current_user_can( 'manage_options' ) || !function_exists( 'bbp_get_keymaster_role' ) ? array() : array( bbp_get_keymaster_role() ) );
+        $not_editable = array_diff( array_keys( wp_roles()->roles ), array_keys( ACUI_Helper::get_editable_roles( false ) ), $visible );
 
         return array_unique( array_merge( array( 'administrator' ), (array) apply_filters( 'acui_protected_roles', array( 'administrator' ) ), $not_editable ) );
     }
@@ -150,7 +158,7 @@ class ACUI_Manage{
             $where[] = 'u.ID IN ( ' . implode( ',', array_merge( array( 0 ), array_map( 'absint', $include ) ) ) . ' )';
 
         if( $filters['role'] === 'no_role' ){
-            foreach( array_keys( wp_roles()->roles ) as $role )
+            foreach( array_diff( array_keys( wp_roles()->roles ), self::get_forum_roles() ) as $role )
                 $where[] = $wpdb->prepare( '( cap.meta_value IS NULL OR cap.meta_value NOT LIKE %s )', $role_like( $role ) );
         }
         elseif( $filters['role'] !== '' )
