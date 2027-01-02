@@ -4,7 +4,7 @@ Donate link: https://codection.com/go/donate-import-users-from-csv-with-meta/
 Tags: import users, export users, delete users, excel, migrate users
 Requires at least: 5.5
 Tested up to: 7.2
-Stable tag: 3.4.2
+Stable tag: 3.4.3
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,7 +16,7 @@ Import and export WordPress users and WooCommerce customers with Excel, CSV, ODS
 
 Import, export and migrate WordPress users and WooCommerce customers with an Excel (XLSX), CSV, OpenDocument (ODS) or XML file. A step by step assistant matches the columns of any file with WordPress and WooCommerce fields, shows you a preview of what will happen and imports thousands of users in batches, keeping their roles, passwords and custom fields.
 
-✅ Tested with WordPress 7.2 and WooCommerce 11.3
+✅ Tested with WordPress 7.2 and WooCommerce 11.4
 
 ✅ More than 70,000 active installations
 
@@ -345,6 +345,9 @@ Thank you! A review in wordpress.org helps a lot, and you can also [buy us a cof
 10. Welcome email template
 
 == Changelog ==
+
+= 3.4.3 - 2027-01-02 =
+*   Security: recovery and backup codes, private, authentication, access and encryption keys, passkeys, passcodes, PINs and one-time password (OTP, MFA) data saved by other plugins as user metadata are no longer exported or shown in the "Manage users" tab, and their values are hidden in the "Meta keys" tab and in the import logs. The names are also recognised when they are written with hyphens or in camelCase. Postal codes saved as pin_code and customer identifiers such as _stripe_customer_id are still exported. The filter acui_export_exclude_sensitive_meta_key lets you hide or export any other key
 
 = 3.4.2 - 2026-12-31 =
 *   Fixed: the "Manage users" tab did not show the users with a bbPress forum role

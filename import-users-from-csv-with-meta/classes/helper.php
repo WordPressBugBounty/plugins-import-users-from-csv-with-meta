@@ -712,17 +712,26 @@ class ACUI_Helper{
     }
 
     function is_sensitive_column( $header ){
+        $words = trim( preg_replace( '/[^a-z0-9]+/', '_', strtolower( preg_replace( '/([a-z0-9])([A-Z])/', '$1_$2', (string) $header ) ) ), '_' );
         $header = strtolower( (string) $header );
 
         if( in_array( $header, array( 'user_pass', 'password', 'pass', 'pwd' ), true ) )
             return true;
 
-        foreach( array( 'password', 'passwd', 'token', 'secret', 'session', 'api_key', 'apikey', 'totp', '2fa', 'two_factor', 'activation_key', 'googleauthenticator', 'oauth' ) as $fragment ){
+        foreach( array( 'password', 'passwd', 'token', 'secret', 'session', 'api_key', 'apikey', 'totp', '2fa', 'two_factor', 'activation_key', 'googleauthenticator', 'oauth', 'passcode', 'passphrase', 'passkey', 'yubikey', 'webauthn' ) as $fragment ){
             if( strpos( $header, $fragment ) !== false )
                 return true;
         }
 
-        return false;
+        foreach( array( 'recoverycode', 'backupcode', 'privatekey', 'authkey', 'accesskey', 'encryptionkey', 'apikey', 'twofactor', 'activationkey', 'securityanswer' ) as $fragment ){
+            if( strpos( str_replace( '_', '', $words ), $fragment ) !== false )
+                return true;
+        }
+
+        if( preg_match( '/(^|_)pin_?code(_|$)/', $words ) )
+            return false;
+
+        return count( array_intersect( explode( '_', $words ), array( 'otp', 'hotp', 'mfa', 'tfa', 'u2f', 'fido', 'fido2', 'pin' ) ) ) > 0;
     }
 
     function print_row_imported( $row, $data, $errors, $headers = array() ){
